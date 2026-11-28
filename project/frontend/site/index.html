@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Доступный аэропорт – навигатор по терминалам Шереметьево (демо)</title>
+  <meta name="description" content="Адаптивный навигатор и цифровой паспорт пассажира с ОВЗ: демонстрационный сайт студенческого проекта.">
+  <style>
+:root {
+  --bg: #F2F4F8; --surface: #FFFFFF; --ink: #0B1B3A; --muted: #5A6478; --line: #E3E8F0;
+  --navy: #0B1F4B; --navy-2: #13306E; --primary: #1A56DB; --primary-2: #1647B8; --primary-ink: #FFFFFF;
+  --accent: #FFD200; --accent-ink: #111111; --soft: #EEF3FF; --note: #FFF7D6;
+  --danger: #D92D20; --ok: #079455; --warn: #B54708;
+  --map-bg: #F7F9FC; --map-line: #D5DCE8; --map-text: #344054; --closed: #E4E7EC;
+  --radius: 20px; --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+  --base: 16px;
+}
+* { box-sizing: border-box; }
+html { font-size: var(--base); scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; transition: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.55;
+       font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.7rem, 3.2vw, 2.4rem); }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1em; }
+a { color: var(--primary); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+.muted { color: var(--muted); }
+.fine { color: var(--muted); font-size: .85rem; margin-top: 14px; }
+.skip { position: absolute; left: -999px; top: 8px; background: #000; color: #fff; padding: 8px 12px; z-index: 100; }
+.skip:focus { left: 8px; }
+:focus-visible { outline: 3px solid #FFB300; outline-offset: 3px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+
+/* кнопки */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 20px;
+       border-radius: 999px; border: 2px solid transparent; background: var(--primary); color: var(--primary-ink);
+       font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s, transform .15s; }
+.btn:hover { background: var(--primary-2); }
+.btn:active { transform: translateY(1px); }
+.btn-sm { min-height: 38px; padding: 6px 16px; font-size: .9rem; }
+.btn-accent { background: var(--accent); color: var(--accent-ink); }
+.btn-accent:hover { background: #FFE15C; }
+.btn-glass { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.35); }
+.btn-glass:hover { background: rgba(255,255,255,.2); }
+.btn-ghost { background: var(--surface); color: var(--primary); border-color: var(--line); }
+.btn-ghost:hover { background: var(--soft); }
+.btn-danger { background: var(--danger); }
+.btn-danger:hover { background: #B42318; }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* шапка */
+.head { position: sticky; top: 0; z-index: 30; background: rgba(11,31,75,.96); backdrop-filter: blur(8px); color: #fff; }
+.head-row { display: flex; align-items: center; gap: 18px; min-height: 66px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; margin-right: auto; }
+.brand-tile { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-ink);
+              display: grid; place-items: center; font-size: 1.2rem; }
+.brand-txt small { display: block; font-size: .72rem; opacity: .7; }
+.menu { display: flex; gap: 2px; }
+.menu a { color: #fff; text-decoration: none; padding: 8px 12px; border-radius: 999px; font-size: .95rem; opacity: .9; }
+.menu a:hover { background: rgba(255,255,255,.12); opacity: 1; }
+.a11y { display: flex; gap: 6px; align-items: center; }
+.a11y button { min-width: 42px; min-height: 38px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.4);
+               background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.a11y button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+@media (max-width: 920px) { .menu { order: 3; width: 100%; overflow-x: auto; } .menu a { white-space: nowrap; } }
+
+/* первый экран */
+.hero { background: radial-gradient(1200px 500px at 85% -10%, #2A5BD7 0%, transparent 60%),
+                    linear-gradient(180deg, #0B1F4B 0%, #0E2760 100%); color: #fff; padding: 64px 0 72px; position: relative; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: 0; opacity: .08; pointer-events: none;
+                background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+                background-size: 48px 48px; }
+.hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; position: relative; }
+@media (max-width: 920px) { .hero-grid { grid-template-columns: 1fr; } }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+           background: rgba(255,255,255,.1); font-size: .82rem; margin-bottom: 18px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px rgba(255,210,0,.25); }
+.hero h1 { font-size: clamp(2.3rem, 5.4vw, 4rem); font-weight: 800; margin-bottom: 16px; }
+.lead { font-size: 1.15rem; opacity: .92; max-width: 38em; }
+.hero .row { margin-top: 26px; gap: 12px; }
+.hero-facts { list-style: none; padding: 0; margin: 34px 0 0; display: flex; gap: 28px; flex-wrap: wrap; opacity: .9; font-size: .92rem; }
+.hero-facts b { display: block; font-size: 1.6rem; color: var(--accent); }
+.board { background: #0A1430; border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 18px;
+         box-shadow: 0 30px 60px rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+.board-head { display: flex; justify-content: space-between; color: var(--accent); font-weight: 800; letter-spacing: .12em;
+              font-size: .85rem; padding: 4px 6px 12px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.board-row { display: grid; grid-template-columns: 1fr 1.8fr .7fr .9fr; gap: 8px; align-items: center; padding: 10px 6px;
+             border-bottom: 1px solid rgba(255,255,255,.06); font-weight: 600; }
+.board-cap { color: #8FA3CC; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.board .tile { justify-self: start; }
+.board-row.alert { background: rgba(217,45,32,.18); border-radius: 10px; }
+.board-note { margin: 14px 6px 4px; font-size: .85rem; color: #B9C6E4; }
+.tile { display: inline-grid; place-items: center; min-width: 34px; height: 30px; padding: 0 8px; border-radius: 8px;
+        background: var(--accent); color: var(--accent-ink); font-weight: 800; }
+.blink { animation: blink 1.2s infinite; }
+@keyframes blink { 50% { background: #fff; } }
+
+/* секции */
+.section { padding: 76px 0; }
+.section.alt { background: #E9EEF6; }
+.sec-head { margin-bottom: 28px; max-width: 52em; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+.sec-lead { font-size: 1.08rem; color: var(--muted); }
+
+/* терминалы */
+.overview-card { padding: 12px; }
+.term-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 16px; }
+@media (max-width: 1100px) { .term-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .term-grid { grid-template-columns: 1fr; } }
+.term-card { display: flex; flex-direction: column; gap: 10px; cursor: pointer; text-align: left; font: inherit; color: inherit;
+             transition: transform .15s, box-shadow .15s; }
+.term-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(16,24,40,.12); }
+.term-card .tile { width: 48px; height: 48px; font-size: 1.5rem; border-radius: 12px; }
+.term-card.closed .tile { background: #98A2B3; }
+.term-card h3 { margin: 0; }
+.term-card .st { font-size: .85rem; font-weight: 600; color: var(--ok); }
+.term-card.closed .st { color: var(--danger); }
+.term-card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .85rem; }
+.term-card .go { margin-top: auto; color: var(--primary); font-weight: 700; font-size: .9rem; }
+
+/* навигатор */
+.planner { display: grid; gap: 14px; margin-bottom: 18px; }
+.pl-label { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font: inherit; font-size: .9rem; font-weight: 600; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+                border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chips button:hover { background: var(--soft); }
+.chips button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+select, input { width: 100%; min-height: 46px; padding: 8px 14px; font: inherit; border: 1.5px solid var(--line); border-radius: 14px;
+                background: var(--surface); color: var(--ink); }
+.pl-dest select { max-width: 520px; }
+.nav-grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 1000px) { .nav-grid { grid-template-columns: 1fr; } }
+.nav-side { display: grid; gap: 14px; position: sticky; top: 84px; }
+@media (max-width: 1000px) { .nav-side { position: static; } }
+.nav-main { display: grid; gap: 18px; min-width: 0; }
+.now { background: var(--note); border-color: #F5E6A8; }
+.now p { font-size: 1.15rem; font-weight: 700; margin: 4px 0 14px; }
+.now .row + .row { margin-top: 8px; }
+.now .btn { flex: 1; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { padding: 14px 16px; border-radius: 16px; }
+.stat small { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat b { font-size: 1.25rem; }
+.staff ul { margin: 0; padding-left: 18px; font-size: .92rem; }
+.staff li { margin-bottom: 6px; }
+.map-card { padding: 14px; }
+.map-title { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 4px 6px 10px; }
+#overview svg, #overviewBig svg, #termPlan svg { width: 100%; height: auto; display: block; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs button { font: inherit; font-weight: 700; font-size: .9rem; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+               border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tabs button .on { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-right: 6px; }
+.tabs button[aria-selected="true"] .on { background: var(--accent); }
+.tabs.big button { min-height: 46px; padding: 8px 18px; }
+.term-head { display: flex; align-items: center; gap: 12px; margin: 2px 4px 12px; }
+.term-head .tile { width: 44px; height: 44px; font-size: 1.3rem; border-radius: 12px; }
+.term-head small { display: block; font-weight: 600; }
+.term-head .open { color: var(--ok); } .term-head .closed { color: var(--danger); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--muted); padding: 10px 4px 0; }
+.legend i { display: inline-block; width: 22px; border-top: 4px solid; vertical-align: middle; margin-right: 5px; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { padding: 10px 10px 10px 50px; position: relative; border-bottom: 1px solid var(--line); }
+.steps li.move { counter-increment: s; }
+.steps li::before { position: absolute; left: 8px; top: 9px; width: 28px; height: 28px; border-radius: 50%; display: grid;
+                    place-items: center; font-size: .8rem; font-weight: 800; }
+.steps li.move::before { content: counter(s); background: var(--primary); color: #fff; }
+.steps li.action { background: var(--note); border-radius: 10px; }
+.steps li.action::before { content: "✓"; background: var(--accent); color: #000; }
+.steps li.term { padding: 14px 6px 4px; font-size: .74rem; font-weight: 800; letter-spacing: .1em; color: var(--primary); border: 0; }
+.steps li.term::before { display: none; }
+.steps li.next { box-shadow: inset 0 0 0 3px #FFB300; border-radius: 10px; }
+
+/* категории */
+.tabpanel { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 26px; }
+.tabpanel[hidden] { display: none; }
+@media (max-width: 860px) { .tabpanel { grid-template-columns: 1fr; } }
+.tabpanel h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--primary); }
+.tabpanel p { margin: 0; }
+
+/* как работает */
+.features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+.f-ico { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--soft);
+         font-size: 1.3rem; margin-bottom: 12px; }
+.feature p { margin: 0; color: var(--muted); }
+.journey { list-style: none; padding: 0; margin: 22px 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: j; }
+@media (max-width: 900px) { .journey { grid-template-columns: 1fr; } }
+.journey li { counter-increment: j; background: var(--navy); color: #fff; border-radius: 16px; padding: 16px; }
+.journey li::before { content: counter(j); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+                      background: var(--accent); color: #000; font-weight: 800; margin-bottom: 8px; }
+.journey b { display: block; }
+.journey span { color: #B9C6E4; font-size: .9rem; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 800px) { .metrics { grid-template-columns: 1fr; } }
+.metric b { font-size: 2rem; color: var(--primary); display: block; }
+.metric p { margin: 0; color: var(--muted); }
+
+/* этапы */
+.timeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 860px) { .timeline { grid-template-columns: 1fr; } }
+.timeline li span { color: var(--primary); font-weight: 800; font-size: .82rem; }
+.timeline li b { display: block; font-size: 1.1rem; margin: 2px 0; }
+.timeline li p { margin: 0; color: var(--muted); }
+
+/* вопросы и форма */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+@media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+details.card { padding: 0 20px; margin-bottom: 10px; }
+summary { cursor: pointer; font-weight: 700; padding: 16px 0; }
+details p { margin: 0 0 16px; color: var(--muted); }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-weight: 700; margin-bottom: 4px; font-size: .92rem; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 10px; }
+.check input { width: 20px; min-height: 20px; height: 20px; flex: none; margin-top: 3px; }
+.form-error { color: var(--danger); font-weight: 700; min-height: 1.2em; }
+.thanks { border-left: 6px solid var(--ok); }
+
+/* подвал */
+.foot { background: var(--navy); color: #fff; padding: 30px 0; }
+.foot p { margin: 4px 0; }
+.foot .muted { color: #9FB0D0; }
+
+/* уведомление */
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; width: min(560px, calc(100% - 32px));
+         background: var(--surface); color: var(--ink); border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.28);
+         border-left: 10px solid var(--danger); padding: 16px 18px; font-size: 1.08rem; font-weight: 700; }
+.toast small { display: block; font-weight: 500; color: var(--muted); font-size: .85rem; margin-top: 6px; }
+.toast.shake { animation: shake .5s 2; }
+@keyframes shake { 0%,100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 10px)); } 75% { transform: translateX(calc(-50% + 10px)); } }
+body.flash::after { content: ""; position: fixed; inset: 0; background: #FFEB3B; opacity: 0; pointer-events: none; animation: flash .35s 4 alternate; z-index: 40; }
+@keyframes flash { to { opacity: .5; } }
+
+/* личный кабинет */
+#account { scroll-margin-top: 130px; }
+.btn[hidden] { display: none; }
+.hdr-user { display: none; }
+.hdr-user.on { display: inline-flex; }
+.acc-lead { max-width: 760px; color: var(--muted); margin: 0 0 18px; }
+.acc-form h3 { margin: 26px 0 12px; font-size: 1.1rem; }
+.acc-form h3:first-child { margin-top: 0; }
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.fgrid .full { grid-column: 1 / -1; }
+@media (max-width: 700px) { .fgrid { grid-template-columns: 1fr; } }
+.acc-form .field > label, .acc-form .field > .lbl { display: block; font-weight: 700; font-size: .92rem; margin-bottom: 6px; }
+.acc-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; }
+.acc-checks label { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.acc-checks input, .acc-form .check input { width: 20px; height: 20px; min-height: 20px; flex: none; }
+.acc-form .check { font-weight: 500; }
+.acc-switch { margin: 14px 0 0; color: var(--muted); }
+.acc-switch button { font: inherit; color: var(--primary); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.cab-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .cab-grid { grid-template-columns: 1fr; } }
+.cab-rows { display: grid; grid-template-columns: max-content 1fr; gap: 12px 22px; margin: 0; }
+.cab-rows dt { color: var(--muted); font-weight: 600; }
+.cab-rows dd { margin: 0; font-weight: 800; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .cab-rows { grid-template-columns: 1fr; gap: 2px; } .cab-rows dd { margin-bottom: 10px; } }
+.cab-qr { text-align: center; }
+.cab-qr h3 { margin-bottom: 14px; }
+.cab-qr img, .cab-qr .qr-ph { width: 200px; height: 200px; margin: 0 auto; display: grid; place-items: center; }
+.cab-qr .qr-ph { border: 2px dashed var(--line); border-radius: 16px; color: var(--muted); font-weight: 800; }
+.cab-code { font-size: 1.5rem; font-weight: 800; letter-spacing: .04em; margin: 12px 0 6px; }
+.cab-qr .row { justify-content: center; margin-top: 14px; }
+
+/* режимы доступности */
+html.large { font-size: 20px; }
+body.contrast { --bg: #000; --surface: #000; --ink: #FFF; --muted: #FFE600; --line: #FFF; --navy: #000; --navy-2: #000;
+                --primary: #FFE600; --primary-2: #FFF27A; --primary-ink: #000; --soft: #1A1A1A; --note: #000;
+                --map-bg: #000; --map-line: #FFF; --map-text: #FFF; --closed: #333; --shadow: none; }
+body.contrast .hero, body.contrast .section.alt, body.contrast .head { background: #000; }
+body.contrast .hero { border-bottom: 2px solid #FFE600; }
+body.contrast .head { border-bottom: 2px solid #FFE600; }
+body.contrast .now { border-color: #FFE600; }
+body.contrast .journey li { border: 1px solid #FFE600; }
+body.contrast .board { border-color: #FFE600; }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержимому</a>
+
+<header class="head">
+  <div class="wrap head-row">
+    <a class="brand" href="#top" aria-label="Доступный аэропорт – в начало">
+      <span class="brand-tile" aria-hidden="true">✈</span>
+      <span class="brand-txt"><b>Доступный аэропорт</b><small>проект для Шереметьево · демо</small></span>
+    </a>
+    <nav class="menu" aria-label="Разделы">
+      <a href="#terminals">Терминалы</a>
+      <a href="#nav">Навигатор</a>
+      <a href="#who">Для кого</a>
+      <a href="#how">Как работает</a>
+      <a href="#plan">Этапы</a>
+      <a href="#account">Личный кабинет</a>
+    </nav>
+    <div class="a11y" role="group" aria-label="Настройки доступности">
+      <button type="button" id="fontBtn" aria-pressed="false" title="Крупный шрифт">A+</button>
+      <button type="button" id="contrastBtn" aria-pressed="false" title="Высокий контраст">◐</button>
+      <a class="btn btn-sm" id="hdrLogin" href="#account">Войти</a>
+      <a class="btn btn-sm hdr-user" id="hdrUser" href="#account" aria-label="Личный кабинет"></a>
+      <a class="btn btn-accent btn-sm" href="#account">Участвовать</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============ Первый экран ============ -->
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> Адаптивный навигатор + Цифровой паспорт пассажира с ОВЗ</p>
+        <h1>Шереметьево без&nbsp;барьеров</h1>
+        <p class="lead">Расскажите о своих потребностях один раз. Навигатор проведет по терминалам B, C, D, E и F доступным
+          маршрутом – через лифты, широкие проходы и межтерминальный поезд, а сотрудники на каждом посту заранее будут
+          знать, как помочь.</p>
+        <div class="row">
+          <a class="btn btn-accent" href="#nav">Построить маршрут</a>
+          <a class="btn btn-glass" href="#terminals">Смотреть терминалы</a>
+        </div>
+        <ul class="hero-facts">
+          <li><b>5</b> терминалов в навигаторе</li>
+          <li><b>≤ 3 м</b> точность по BLE-маякам</li>
+          <li><b>≤ 30 с</b> до уведомления о смене выхода</li>
+        </ul>
+      </div>
+      <div class="board" aria-label="Пример табло вылета">
+        <div class="board-head"><span>ВЫЛЕТ</span><span>Москва · SVO</span></div>
+        <div class="board-row board-cap"><span>Рейс</span><span>Куда</span><span>Терм.</span><span>Выход</span></div>
+        <div class="board-row"><span>SU 1402</span><span>Санкт-Петербург</span><span class="tile">B</span><span class="tile">B14</span></div>
+        <div class="board-row"><span>SU 2130</span><span>Стамбул</span><span class="tile">C</span><span class="tile">C35</span></div>
+        <div class="board-row"><span>DP 405</span><span>Сочи</span><span class="tile">D</span><span class="tile">D09</span></div>
+        <div class="board-row alert"><span>DP 979</span><span>Ереван</span><span class="tile">D</span><span class="tile blink">D22</span></div>
+        <p class="board-note">Смена выхода → пассажир с ОВЗ получает уведомление голосом, вибрацией или текстом, а маршрут перестраивается сам.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Терминалы ============ -->
+  <section class="section" id="terminals">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Схема аэропорта</p>
+        <h2>Терминалы Шереметьево</h2>
+        <p class="sec-lead">Аэропорт разделен взлетно-посадочными полосами на два комплекса. Северный – терминалы B и C,
+          южный – D, E и F. Между ними – подземный межтерминальный поезд, а Аэроэкспресс приходит на обе станции.</p>
+      </div>
+      <div class="overview-card card">
+        <div id="overviewBig" role="img" aria-label="Обзорная схема терминалов Шереметьево"></div>
+      </div>
+      <div class="term-grid" id="termCards"></div>
+      <p class="fine">Статусы терминалов – по открытым данным на 2024 год. Схемы этажей упрощенные, номера выходов условные.</p>
+    </div>
+  </section>
+
+  <!-- ============ Навигатор ============ -->
+  <section class="section alt" id="nav">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Попробуйте сами</p>
+        <h2>Навигатор по терминалам</h2>
+        <p class="sec-lead">Выберите, кто вы, откуда едете и куда нужно. Маршрут учитывает тип ОВЗ: для коляски – только
+          лифты и широкие проходы, для незрячих – понятные ориентиры, для людей с когнитивными особенностями – короткие фразы.</p>
+      </div>
+
+      <div class="planner card">
+        <div class="pl-field"><span class="pl-label">Кто вы</span><div class="chips" id="catChips"></div></div>
+        <div class="pl-field"><span class="pl-label">Откуда</span><div class="chips" id="startChips"></div></div>
+        <div class="pl-field pl-dest">
+          <label class="pl-label" for="destSel">Куда</label>
+          <select id="destSel"></select>
+        </div>
+      </div>
+
+      <div class="nav-grid">
+        <div class="nav-side">
+          <div class="now card" aria-live="polite">
+            <span class="pl-label">Сейчас</span>
+            <p id="nowText"></p>
+            <div class="row">
+              <button class="btn" type="button" id="stepBtn">Дальше →</button>
+              <button class="btn btn-ghost" type="button" id="resetBtn">↺ С начала</button>
+            </div>
+            <div class="row">
+              <button class="btn btn-ghost" type="button" id="speakBtn">🔊 Озвучить</button>
+              <button class="btn btn-danger" type="button" id="gateBtn">Смена выхода</button>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat card"><small>Пешком</small><b id="stMeters">–</b></div>
+            <div class="stat card"><small>В пути</small><b id="stMin">–</b></div>
+            <div class="stat card"><small>Терминалы</small><b id="stTerms">–</b></div>
+            <div class="stat card"><small>Уведомления</small><b id="stComm">–</b></div>
+          </div>
+          <div class="card staff">
+            <span class="pl-label">Что увидит сотрудник</span>
+            <p class="muted" id="staffWho"></p>
+            <ul id="staffTips"></ul>
+          </div>
+        </div>
+        <div class="nav-main">
+          <div class="card map-card">
+            <div class="map-title"><b>Схема аэропорта</b><span class="muted" id="routeTerms"></span></div>
+            <div id="overview" role="img" aria-label="Маршрут на обзорной схеме аэропорта"></div>
+          </div>
+          <div class="card map-card">
+            <div class="tabs" role="tablist" aria-label="План терминала" id="termTabs"></div>
+            <div class="term-head" id="termHead"></div>
+            <div id="termPlan" role="img" aria-label="План терминала с маршрутом"></div>
+            <div class="legend" id="legend" aria-hidden="true"></div>
+          </div>
+          <div class="card">
+            <h3>Маршрут по шагам</h3>
+            <ol class="steps" id="steps"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Для кого ============ -->
+  <section class="section" id="who">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Пять категорий пассажиров</p>
+        <h2>Для кого и как это помогает</h2>
+        <p class="sec-lead">Доступности «вообще» не бывает: что спасает незрячего, ничего не дает глухому. Поэтому помощь
+          продумана отдельно для каждой категории.</p>
+      </div>
+      <div class="tabs big" role="tablist" aria-label="Категории пассажиров">
+        <button role="tab" id="t-blind" aria-controls="p-blind" aria-selected="true">Незрячие и слабовидящие</button>
+        <button role="tab" id="t-deaf" aria-controls="p-deaf" aria-selected="false" tabindex="-1">Глухие и слабослышащие</button>
+        <button role="tab" id="t-wheel" aria-controls="p-wheel" aria-selected="false" tabindex="-1">На кресле-коляске</button>
+        <button role="tab" id="t-old" aria-controls="p-old" aria-selected="false" tabindex="-1">Пожилые</button>
+        <button role="tab" id="t-cog" aria-controls="p-cog" aria-selected="false" tabindex="-1">Когнитивные особенности</button>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="p-blind" aria-labelledby="t-blind">
+        <div><h3>Сейчас</h3><p>Табло и указатели недоступны, тактильная плитка обрывается у входа. Единственный вариант –
+          ждать сопровождающего и идти под руку с незнакомым человеком.</p></div>
+        <div><h3>С проектом</h3><p>Голосовая навигация в наушник: «через десять метров направо, впереди лифт, кнопки со шрифтом
+          Брайля». Маршрут через лифты, а не эскалаторы. Приложение работает с VoiceOver и TalkBack. Сотрудники заранее знают
+          о собаке-проводнике.</p></div>
+        <div><h3>Как проверяем</h3><p>«Смогли ли вы пройти путь самостоятельно?» Цель – не меньше 70% маршрута без посторонней
+          помощи. Качество озвучки проверяем вместе с незрячими пользователями.</p></div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="p-deaf" aria-labelledby="t-deaf" hidden>
+        <div><h3>Сейчас</h3><p>Смену выхода объявляют голосом, табло обновляется с опозданием. Человек часами следит за экраном
+          и на каждом посту объясняет жестами, что не слышит.</p></div>
+        <div><h3>С проектом</h3><p>Все объявления рейса – текстом в телефоне и раньше табло. Разная вибрация для посадки, задержки
+          и смены выхода. Сотрудник видит подсказку «пишите текстом», доступен сурдопереводчик по видеосвязи.</p></div>
+        <div><h3>Как проверяем</h3><p>«Узнали ли вы об изменении рейса вовремя и из приложения?» Считаем, сколько раз пришлось
+          объяснять, что вы не слышите. Цель – ни разу.</p></div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="p-wheel" aria-labelledby="t-wheel" hidden>
+        <div><h3>Сейчас</h3><p>Лифты в неочевидных местах, одна ступенька – и разворот на сотни метров. Переезд между северным и
+          южным комплексом без подсказок превращается в квест.</p></div>
+        <div><h3>С проектом</h3><p>Маршрут только по проходимым участкам: лестницы и эскалаторы исключены. Лифт к межтерминальному
+          поезду, траволатор вместо лестничного перехода. Кресло и амбулифт заказываются из профиля вместе с билетом.</p></div>
+        <div><h3>Как проверяем</h3><p>«Пришлось ли возвращаться или искать обход?» Каждый тупик – ошибка в карте, которую
+          разбираем. И главный вопрос: сколько раз пришлось объяснять посторонним свое здоровье.</p></div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="p-old" aria-labelledby="t-old" hidden>
+        <div><h3>Сейчас</h3><p>Инвалидности нет – помощи как будто не положено. Мелкие указатели, неразборчивые объявления и
+          главное чувство – тревога опоздать, особенно если нужно ехать в другой комплекс.</p></div>
+        <div><h3>С проектом</h3><p>Простой режим: один экран «куда идти и сколько осталось». Время в пути считается по реальному
+          темпу. Профиль могут завести родственники, есть NFC-карта для тех, у кого нет смартфона.</p></div>
+        <div><h3>Как проверяем</h3><p>Сравниваем уровень тревоги до и после перелета. Тест на удобство: 80% пожилых участников
+          сами находят свой выход в приложении меньше чем за минуту.</p></div>
+      </div>
+      <div class="tabpanel card" role="tabpanel" id="p-cog" aria-labelledby="t-cog" hidden>
+        <div><h3>Сейчас</h3><p>Схемы и табло нечитаемы, вокруг шум и толпа. Растерянного человека персонал нередко принимает за
+          нетрезвого или агрессивного.</p></div>
+        <div><h3>С проектом</h3><p>Режим «одна инструкция за раз»: короткая фраза и заметный ориентир. Заранее показано, что будет
+          на каждом этапе. Сотрудник получает подсказку, как говорить с пассажиром.</p></div>
+        <div><h3>Как проверяем</h3><p>Просим своими словами сказать, что делать дальше. Считаем остановки в растерянности и
+          потери маршрута. Оценки собираем и у пассажира, и у сопровождающих.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Как работает ============ -->
+  <section class="section alt" id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="kicker">Решение</p>
+        <h2>Как работает система</h2>
+      </div>
+      <div class="features">
+        <article class="card feature"><span class="f-ico">🪪</span><h3>Цифровой паспорт</h3>
+          <p>Профиль заполняется один раз: особенности, нужная помощь, способ общения. QR-код в телефоне или NFC-карта.</p></article>
+        <article class="card feature"><span class="f-ico">🧭</span><h3>Навигатор по терминалам</h3>
+          <p>BLE-маяки определяют место с точностью до 2–3 м. Маршрут строится под профиль – в том числе между комплексами.</p></article>
+        <article class="card feature"><span class="f-ico">🔔</span><h3>Уведомления в вашем формате</h3>
+          <p>Смена выхода, задержка, посадка – голосом, вибрацией или крупным текстом, раньше, чем обновится табло.</p></article>
+        <article class="card feature"><span class="f-ico">🆘</span><h3>Сотрудники и SOS</h3>
+          <p>Сотрудник сканирует карту и видит только то, что нужно на его посту. SOS приводит ближайшего свободного сотрудника.</p></article>
+      </div>
+      <ol class="journey">
+        <li><b>Профиль</b><span>Один раз и с согласием по ФЗ-152</span></li>
+        <li><b>Дорога</b><span>Аэроэкспресс или вход в терминал – навигатор знает, где вы</span></li>
+        <li><b>Переезд</b><span>Если рейс в другом комплексе – лифт к поезду и 4 минуты пути</span></li>
+        <li><b>Контроль</b><span>На каждом посту сотрудник сканирует QR – объяснять не нужно</span></li>
+        <li><b>Посадка</b><span>Сотрудник выхода знает о пассажире и приглашает первым</span></li>
+      </ol>
+      <div class="metrics">
+        <div class="card metric"><b>80%</b><p>положительных оценок – в каждой из пяти категорий, а не в среднем.</p></div>
+        <div class="card metric"><b>1 мин</b><p>на опрос после перелета: оценка, вопрос для вашей категории, отзыв.</p></div>
+        <div class="card metric"><b>Факты</b><p>Время пути, доля маршрута без помощи, скорость реакции на SOS.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Этапы ============ -->
+  <section class="section" id="plan">
+    <div class="wrap">
+      <div class="sec-head"><p class="kicker">12 месяцев</p><h2>Этапы проекта</h2></div>
+      <ol class="timeline">
+        <li class="card"><span>Месяц 1–2</span><b>Исследование</b><p>Интервью с пассажирами, обследование терминалов, цифровые карты</p></li>
+        <li class="card"><span>Месяц 2–3</span><b>Проектирование</b><p>Архитектура, прототипы интерфейсов, согласия по ФЗ-152</p></li>
+        <li class="card"><span>Месяц 3–6</span><b>Разработка</b><p>Приложение, база профилей, интерфейс персонала</p></li>
+        <li class="card"><span>Месяц 5–7</span><b>Маяки и интеграция</b><p>Монтаж в пилотном терминале, связь с системами рейсов</p></li>
+        <li class="card"><span>Месяц 8–9</span><b>Пилот и доработка</b><p>Фокус-группа 50–100 человек, исправления, повторный замер</p></li>
+        <li class="card"><span>Месяц 10–12</span><b>Запуск</b><p>Все терминалы, обучение персонала, информирование пассажиров</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ Личный кабинет ============ -->
+  <section class="section" id="account" aria-labelledby="accTitle">
+    <div class="wrap">
+      <!-- не вошли: регистрация и вход -->
+      <div id="accOut">
+        <div class="sec-head">
+          <p class="kicker">Личный кабинет</p>
+          <h2 id="accTitle">Создайте цифровой паспорт</h2>
+          <p class="sec-lead">Расскажите о себе один раз. Паспорт сохраняется в базе данных проекта, и с тем же телефоном и паролем можно войти и на сайте, и в приложении.</p>
+        </div>
+        <div class="tabs acc-tabs" role="tablist" aria-label="Регистрация или вход">
+          <button type="button" role="tab" id="tabReg" aria-selected="true" aria-controls="regForm">Регистрация</button>
+          <button type="button" role="tab" id="tabLogin" aria-selected="false" aria-controls="loginForm">Вход</button>
+        </div>
+
+        <form class="card form acc-form" id="regForm" novalidate autocomplete="on">
+          <h3>1. Личные данные</h3>
+          <div class="fgrid">
+            <div class="field full"><label for="rgName">ФИО *</label><input id="rgName" autocomplete="name" placeholder="Фамилия Имя Отчество"></div>
+            <div class="field"><label for="rgBirth">Дата рождения *</label><input id="rgBirth" type="date" autocomplete="bday" min="1901-01-01"></div>
+            <div class="field"><label for="rgGender">Пол *</label>
+              <select id="rgGender"><option value="">– выберите –</option><option value="Ж">Женский</option><option value="М">Мужской</option></select></div>
+            <div class="field"><label for="rgRegion">Регион *</label><select id="rgRegion"></select></div>
+            <div class="field"><label for="rgPhone">Телефон * (это ваш логин)</label><input id="rgPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="8 925 555-00-11"></div>
+            <div class="field full"><label for="rgEmail">Почта (необязательно)</label><input id="rgEmail" type="email" autocomplete="email" placeholder="name@example.ru"></div>
+          </div>
+
+          <h3>2. Особенности и помощь</h3>
+          <div class="field"><span class="lbl" id="lbDtype">Особенности передвижения или восприятия *</span><div class="chips" id="chDtype" role="group" aria-labelledby="lbDtype"></div></div>
+          <div class="fgrid">
+            <div class="field"><label for="rgGroup">Группа инвалидности</label>
+              <select id="rgGroup"><option value="">нет / не указывать</option><option value="1">I группа</option><option value="2">II группа</option><option value="3">III группа</option></select></div>
+            <div class="field"><label for="rgUntil">Установлена до (пусто, если бессрочно)</label><input id="rgUntil" type="date"></div>
+          </div>
+          <div class="field"><span class="lbl" id="lbComm">Как сообщать об изменениях рейса *</span><div class="chips" id="chComm" role="group" aria-labelledby="lbComm"></div></div>
+          <div class="field"><span class="lbl" id="lbHelp">Какая помощь нужна</span><div class="acc-checks" id="chHelp" role="group" aria-labelledby="lbHelp"></div></div>
+          <div class="field"><label for="rgEquip">Средства реабилитации</label><input id="rgEquip" placeholder="Например: собственная коляска, собака-проводник"></div>
+          <label class="check"><input type="checkbox" id="rgComp"> Со мной путешествует сопровождающий</label>
+
+          <h3>3. Пароль и согласие</h3>
+          <div class="fgrid">
+            <div class="field"><label for="rgPass">Пароль * (от 8 символов, буквы и цифры)</label><input id="rgPass" type="password" autocomplete="new-password"></div>
+            <div class="field"><label for="rgPass2">Повторите пароль *</label><input id="rgPass2" type="password" autocomplete="new-password"></div>
+          </div>
+          <label class="check"><input type="checkbox" id="rgConsent"> <span>Согласен(на) на обработку персональных данных, включая сведения о здоровье (ФЗ-152). Сотрудники видят только нужную им часть профиля. *</span></label>
+          <label class="check"><input type="checkbox" id="rgEmias"> <span>Разрешаю получать актуальные сведения об инвалидности из ЕМИАС и Федерального реестра инвалидов</span></label>
+          <p class="form-error" id="rgError" role="alert"></p>
+          <button class="btn" type="submit" id="rgSubmit">Зарегистрироваться</button>
+          <p class="acc-switch">Уже есть аккаунт? <button type="button" data-go="login">Войти</button></p>
+          <p class="fine">Демо-проект: все данные вымышленные. Не вводите настоящие сведения о здоровье.</p>
+        </form>
+
+        <form class="card form acc-form" id="loginForm" novalidate hidden style="max-width:520px">
+          <h3>Вход в личный кабинет</h3>
+          <div class="field"><label for="lgPhone">Телефон</label><input id="lgPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="8 925 555-00-11"></div>
+          <div class="field"><label for="lgPass">Пароль</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+          <p class="form-error" id="lgError" role="alert"></p>
+          <button class="btn" type="submit" id="lgSubmit">Войти</button>
+          <p class="acc-switch">Еще нет аккаунта? <button type="button" data-go="reg">Зарегистрироваться</button></p>
+        </form>
+      </div>
+
+      <!-- вошли: личный кабинет -->
+      <div id="accIn" hidden>
+        <div class="sec-head">
+          <p class="kicker">Личный кабинет</p>
+          <h2 id="accHello" tabindex="-1">Здравствуйте!</h2>
+          <p class="sec-lead">Ваш цифровой паспорт хранится в базе данных проекта и доступен и на сайте, и в приложении – с тем же телефоном и паролем.</p>
+        </div>
+        <div class="cab-grid">
+          <section class="card" aria-labelledby="cabData"><h3 id="cabData">Данные цифрового паспорта</h3><dl class="cab-rows" id="cabRows"></dl></section>
+          <section class="card cab-qr" aria-labelledby="cabCard"><h3 id="cabCard">Цифровая карта</h3>
+            <div id="cabQr"></div><div class="cab-code" id="cabCode"></div>
+            <p class="muted" style="font-size:.92rem;margin:0">Покажите QR-код сотруднику аэропорта: он сразу увидит, как вам помочь. Войти в приложение можно с тем же телефоном и паролем.</p>
+            <div class="row"><a class="btn btn-accent" id="openApp" href="/">Открыть приложение</a><button class="btn btn-ghost" type="button" id="cabLogout">Выйти</button></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Вопросы и форма ============ -->
+  <section class="section alt" id="pilot">
+    <div class="wrap two">
+      <div>
+        <div class="sec-head"><p class="kicker">Вопросы</p><h2>Частые вопросы</h2></div>
+        <details class="card"><summary>Нужна ли справка об инвалидности?</summary>
+          <p>Нет. Профиль может создать любой пассажир, которому нужна помощь: пожилой человек, пассажир с травмой.</p></details>
+        <details class="card"><summary>Как попасть из терминала D в терминал B?</summary>
+          <p>На межтерминальном поезде: он бесплатный, вход без ступенек, к платформе ведут лифты. Навигатор сам построит путь.</p></details>
+        <details class="card"><summary>Кто увидит мои данные о здоровье?</summary>
+          <p>Только сотрудники, которые вам помогают, и только нужную им часть профиля. Каждый просмотр записывается в журнал.</p></details>
+        <details class="card"><summary>Это уже работает в Шереметьево?</summary>
+          <p>Нет, это студенческий проект и демонстрационная версия. Схемы терминалов упрощенные.</p></details>
+      </div>
+      <div>
+        <div class="sec-head"><p class="kicker">Пилот</p><h2>Станьте участником</h2></div>
+        <div class="card">
+          <h3>Создайте цифровой паспорт</h3>
+          <p class="muted">Зарегистрируйтесь один раз: паспорт сохранится в базе данных проекта, а войти в личный кабинет можно и на сайте, и в приложении.</p>
+          <a class="btn btn-accent" href="#account">Зарегистрироваться</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p><b>Доступный аэропорт</b> – демонстрационный сайт студенческого проекта «Адаптивный навигатор + Цифровой паспорт пассажира с ОВЗ».</p>
+    <p class="muted">Не является официальным сайтом аэропорта Шереметьево. Схемы терминалов упрощенные, рейсы условные. 2026</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="alert" aria-live="assertive" hidden></div>
+<script>
+/* Терминалы Шереметьево и категории ОВЗ – сгенерировано из ovz_desktop.py */
+window.SVO = {"NODES": {"B_ent": {"t": "B", "f": 1, "x": 70, "y": 140, "kind": "entry", "short": "Вход", "name": "Вход в терминал B (досмотр на входе)", "landmark": "автоматические двери, рамка досмотра; крайняя рамка – широкая"}, "B_help": {"t": "B", "f": 1, "x": 210, "y": 140, "kind": "service", "short": "Помощь МГН", "name": "Стойка помощи МГН – терминал B", "landmark": "синяя стойка со знаком доступности, кнопка вызова"}, "B_wc1": {"t": "B", "f": 1, "x": 210, "y": 250, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН – терминал B, 1 эт.", "landmark": "широкая дверь с кнопкой"}, "B_hall1": {"t": "B", "f": 1, "x": 350, "y": 140, "kind": "hall", "short": "Зал 1 эт.", "name": "Центральный зал 1 этажа (терминал B)", "landmark": "колонна с большим табло вылета"}, "B_esc1": {"t": "B", "f": 1, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы на 2 этаж", "landmark": "звуковой маячок у эскалатора"}, "B_st1": {"t": "B", "f": 1, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница на 2 этаж", "landmark": "контрастная разметка ступеней"}, "B_lift1": {"t": "B", "f": 1, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (1 этаж)", "landmark": "стеклянная шахта, кнопки со шрифтом Брайля"}, "B_esc2": {"t": "B", "f": 2, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Площадка у эскалаторов (2 эт.)", "landmark": "звуковой маячок"}, "B_st2": {"t": "B", "f": 2, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница (2 эт.)", "landmark": "поручни с тактильными метками"}, "B_lift2": {"t": "B", "f": 2, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (2 этаж)", "landmark": "стеклянная шахта"}, "B_hall2": {"t": "B", "f": 2, "x": 720, "y": 140, "kind": "hall", "short": "Зал регистрации", "name": "Зал регистрации (терминал B)", "landmark": "табло регистрации над стойками"}, "B_chk": {"t": "B", "f": 2, "x": 830, "y": 50, "kind": "stage", "short": "Регистрация", "name": "Стойки регистрации", "landmark": "ряд стоек, желтые номера", "stage": "checkin"}, "B_chkm": {"t": "B", "f": 2, "x": 830, "y": 235, "kind": "stage", "short": "Регистрация МГН", "name": "Стойка регистрации для МГН", "landmark": "низкая стойка со знаком доступности", "stage": "checkin", "mgn": true}, "B_sec": {"t": "B", "f": 2, "x": 1050, "y": 70, "kind": "stage", "short": "Досмотр", "name": "Предполетный досмотр", "landmark": "рамки металлоискателей", "stage": "security"}, "B_secm": {"t": "B", "f": 2, "x": 1050, "y": 235, "kind": "stage", "short": "Досмотр МГН", "name": "Досмотр – широкая линия для МГН", "landmark": "линия со знаком доступности", "stage": "security", "mgn": true}, "B_air": {"t": "B", "f": 2, "x": 1160, "y": 150, "kind": "hall", "short": "Зона вылета", "name": "Зона вылета", "landmark": "магазины и табло вылета"}, "B_pst": {"t": "B", "f": 2, "x": 1230, "y": 90, "kind": "hall", "short": "Лестн. переход", "name": "Лестничный переход к дальним выходам", "landmark": "перила с тактильными метками"}, "B_ptr": {"t": "B", "f": 2, "x": 1230, "y": 210, "kind": "hall", "short": "Траволатор", "name": "Траволатор к дальним выходам", "landmark": "движущаяся дорожка с поручнями"}, "B_far": {"t": "B", "f": 2, "x": 1300, "y": 150, "kind": "hall", "short": "Дальние выходы", "name": "Галерея дальних выходов", "landmark": "указатели выходов"}, "B03": {"t": "B", "f": 2, "x": 1160, "y": 40, "kind": "gate", "short": "B03", "name": "Выход на посадку B03", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "B07": {"t": "B", "f": 2, "x": 1160, "y": 255, "kind": "gate", "short": "B07", "name": "Выход на посадку B07", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "B14": {"t": "B", "f": 2, "x": 1300, "y": 40, "kind": "gate", "short": "B14", "name": "Выход на посадку B14", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "B18": {"t": "B", "f": 2, "x": 1300, "y": 260, "kind": "gate", "short": "B18", "name": "Выход на посадку B18", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "C_ent": {"t": "C", "f": 1, "x": 70, "y": 140, "kind": "entry", "short": "Вход", "name": "Вход в терминал C (досмотр на входе)", "landmark": "автоматические двери, рамка досмотра; крайняя рамка – широкая"}, "C_help": {"t": "C", "f": 1, "x": 210, "y": 140, "kind": "service", "short": "Помощь МГН", "name": "Стойка помощи МГН – терминал C", "landmark": "синяя стойка со знаком доступности, кнопка вызова"}, "C_wc1": {"t": "C", "f": 1, "x": 210, "y": 250, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН – терминал C, 1 эт.", "landmark": "широкая дверь с кнопкой"}, "C_hall1": {"t": "C", "f": 1, "x": 350, "y": 140, "kind": "hall", "short": "Зал 1 эт.", "name": "Центральный зал 1 этажа (терминал C)", "landmark": "колонна с большим табло вылета"}, "C_esc1": {"t": "C", "f": 1, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы на 2 этаж", "landmark": "звуковой маячок у эскалатора"}, "C_st1": {"t": "C", "f": 1, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница на 2 этаж", "landmark": "контрастная разметка ступеней"}, "C_lift1": {"t": "C", "f": 1, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (1 этаж)", "landmark": "стеклянная шахта, кнопки со шрифтом Брайля"}, "C_esc2": {"t": "C", "f": 2, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Площадка у эскалаторов (2 эт.)", "landmark": "звуковой маячок"}, "C_st2": {"t": "C", "f": 2, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница (2 эт.)", "landmark": "поручни с тактильными метками"}, "C_lift2": {"t": "C", "f": 2, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (2 этаж)", "landmark": "стеклянная шахта"}, "C_hall2": {"t": "C", "f": 2, "x": 720, "y": 140, "kind": "hall", "short": "Зал регистрации", "name": "Зал регистрации (терминал C)", "landmark": "табло регистрации над стойками"}, "C_chk": {"t": "C", "f": 2, "x": 830, "y": 50, "kind": "stage", "short": "Регистрация", "name": "Стойки регистрации", "landmark": "ряд стоек, желтые номера", "stage": "checkin"}, "C_chkm": {"t": "C", "f": 2, "x": 830, "y": 235, "kind": "stage", "short": "Регистрация МГН", "name": "Стойка регистрации для МГН", "landmark": "низкая стойка со знаком доступности", "stage": "checkin", "mgn": true}, "C_sec": {"t": "C", "f": 2, "x": 1050, "y": 70, "kind": "stage", "short": "Досмотр", "name": "Предполетный досмотр", "landmark": "рамки металлоискателей", "stage": "security"}, "C_secm": {"t": "C", "f": 2, "x": 1050, "y": 235, "kind": "stage", "short": "Досмотр МГН", "name": "Досмотр – широкая линия для МГН", "landmark": "линия со знаком доступности", "stage": "security", "mgn": true}, "C_pas": {"t": "C", "f": 2, "x": 945, "y": 150, "kind": "stage", "short": "Паспортный контроль", "name": "Паспортный контроль", "landmark": "кабины пограничников, крайняя – с пониженным окном", "stage": "passport"}, "C_aesc2": {"t": "C", "f": 2, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы в зону вылета", "landmark": "звуковой маячок"}, "C_alift2": {"t": "C", "f": 2, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт в зону вылета", "landmark": "кнопки со шрифтом Брайля"}, "C_aesc3": {"t": "C", "f": 3, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы (3 эт.)", "landmark": "звуковой маячок"}, "C_alift3": {"t": "C", "f": 3, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт (3 этаж)", "landmark": "стеклянная шахта"}, "C_air": {"t": "C", "f": 3, "x": 1000, "y": 150, "kind": "hall", "short": "Зона вылета", "name": "Зона вылета (3 эт.)", "landmark": "табло вылета и кафе"}, "C_wc3": {"t": "C", "f": 3, "x": 1110, "y": 255, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН (зона вылета)", "landmark": "широкая дверь с кнопкой"}, "C_pst": {"t": "C", "f": 3, "x": 850, "y": 90, "kind": "hall", "short": "Лестн. переход", "name": "Лестничный переход к дальним выходам", "landmark": "перила с тактильными метками"}, "C_ptr": {"t": "C", "f": 3, "x": 850, "y": 210, "kind": "hall", "short": "Траволатор", "name": "Траволатор к дальним выходам", "landmark": "движущаяся дорожка с поручнями"}, "C_far": {"t": "C", "f": 3, "x": 690, "y": 150, "kind": "hall", "short": "Дальние выходы", "name": "Галерея дальних выходов", "landmark": "указатели выходов"}, "C31": {"t": "C", "f": 3, "x": 1000, "y": 40, "kind": "gate", "short": "C31", "name": "Выход на посадку C31", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "C35": {"t": "C", "f": 3, "x": 1000, "y": 260, "kind": "gate", "short": "C35", "name": "Выход на посадку C35", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "C42": {"t": "C", "f": 3, "x": 690, "y": 40, "kind": "gate", "short": "C42", "name": "Выход на посадку C42", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "C47": {"t": "C", "f": 3, "x": 690, "y": 260, "kind": "gate", "short": "C47", "name": "Выход на посадку C47", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "D_ent": {"t": "D", "f": 1, "x": 70, "y": 140, "kind": "entry", "short": "Вход", "name": "Вход в терминал D (досмотр на входе)", "landmark": "автоматические двери, рамка досмотра; крайняя рамка – широкая"}, "D_help": {"t": "D", "f": 1, "x": 210, "y": 140, "kind": "service", "short": "Помощь МГН", "name": "Стойка помощи МГН – терминал D", "landmark": "синяя стойка со знаком доступности, кнопка вызова"}, "D_wc1": {"t": "D", "f": 1, "x": 210, "y": 250, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН – терминал D, 1 эт.", "landmark": "широкая дверь с кнопкой"}, "D_hall1": {"t": "D", "f": 1, "x": 350, "y": 140, "kind": "hall", "short": "Зал 1 эт.", "name": "Центральный зал 1 этажа (терминал D)", "landmark": "колонна с большим табло вылета"}, "D_esc1": {"t": "D", "f": 1, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы на 2 этаж", "landmark": "звуковой маячок у эскалатора"}, "D_st1": {"t": "D", "f": 1, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница на 2 этаж", "landmark": "контрастная разметка ступеней"}, "D_lift1": {"t": "D", "f": 1, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (1 этаж)", "landmark": "стеклянная шахта, кнопки со шрифтом Брайля"}, "D_esc2": {"t": "D", "f": 2, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Площадка у эскалаторов (2 эт.)", "landmark": "звуковой маячок"}, "D_st2": {"t": "D", "f": 2, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница (2 эт.)", "landmark": "поручни с тактильными метками"}, "D_lift2": {"t": "D", "f": 2, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (2 этаж)", "landmark": "стеклянная шахта"}, "D_hall2": {"t": "D", "f": 2, "x": 720, "y": 140, "kind": "hall", "short": "Зал регистрации", "name": "Зал регистрации (терминал D)", "landmark": "табло регистрации над стойками"}, "D_chk": {"t": "D", "f": 2, "x": 830, "y": 50, "kind": "stage", "short": "Регистрация", "name": "Стойки регистрации", "landmark": "ряд стоек, желтые номера", "stage": "checkin"}, "D_chkm": {"t": "D", "f": 2, "x": 830, "y": 235, "kind": "stage", "short": "Регистрация МГН", "name": "Стойка регистрации для МГН", "landmark": "низкая стойка со знаком доступности", "stage": "checkin", "mgn": true}, "D_sec": {"t": "D", "f": 2, "x": 1050, "y": 70, "kind": "stage", "short": "Досмотр", "name": "Предполетный досмотр", "landmark": "рамки металлоискателей", "stage": "security"}, "D_secm": {"t": "D", "f": 2, "x": 1050, "y": 235, "kind": "stage", "short": "Досмотр МГН", "name": "Досмотр – широкая линия для МГН", "landmark": "линия со знаком доступности", "stage": "security", "mgn": true}, "D_pas": {"t": "D", "f": 2, "x": 945, "y": 150, "kind": "stage", "short": "Паспортный контроль", "name": "Паспортный контроль", "landmark": "кабины пограничников, крайняя – с пониженным окном", "stage": "passport"}, "D_aesc2": {"t": "D", "f": 2, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы в зону вылета", "landmark": "звуковой маячок"}, "D_alift2": {"t": "D", "f": 2, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт в зону вылета", "landmark": "кнопки со шрифтом Брайля"}, "D_aesc3": {"t": "D", "f": 3, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы (3 эт.)", "landmark": "звуковой маячок"}, "D_alift3": {"t": "D", "f": 3, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт (3 этаж)", "landmark": "стеклянная шахта"}, "D_air": {"t": "D", "f": 3, "x": 1000, "y": 150, "kind": "hall", "short": "Зона вылета", "name": "Зона вылета (3 эт.)", "landmark": "табло вылета и кафе"}, "D_wc3": {"t": "D", "f": 3, "x": 1110, "y": 255, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН (зона вылета)", "landmark": "широкая дверь с кнопкой"}, "D_pst": {"t": "D", "f": 3, "x": 850, "y": 90, "kind": "hall", "short": "Лестн. переход", "name": "Лестничный переход к дальним выходам", "landmark": "перила с тактильными метками"}, "D_ptr": {"t": "D", "f": 3, "x": 850, "y": 210, "kind": "hall", "short": "Траволатор", "name": "Траволатор к дальним выходам", "landmark": "движущаяся дорожка с поручнями"}, "D_far": {"t": "D", "f": 3, "x": 690, "y": 150, "kind": "hall", "short": "Дальние выходы", "name": "Галерея дальних выходов", "landmark": "указатели выходов"}, "D04": {"t": "D", "f": 3, "x": 1000, "y": 40, "kind": "gate", "short": "D04", "name": "Выход на посадку D04", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "D09": {"t": "D", "f": 3, "x": 1000, "y": 260, "kind": "gate", "short": "D09", "name": "Выход на посадку D09", "landmark": "желтое табло с номером выхода", "gate": true, "intl": false}, "D16": {"t": "D", "f": 3, "x": 690, "y": 40, "kind": "gate", "short": "D16", "name": "Выход на посадку D16", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "D22": {"t": "D", "f": 3, "x": 690, "y": 260, "kind": "gate", "short": "D22", "name": "Выход на посадку D22", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "E_ent": {"t": "E", "f": 1, "x": 70, "y": 140, "kind": "entry", "short": "Вход", "name": "Вход в терминал E (досмотр на входе)", "landmark": "автоматические двери, рамка досмотра; крайняя рамка – широкая"}, "E_help": {"t": "E", "f": 1, "x": 210, "y": 140, "kind": "service", "short": "Помощь МГН", "name": "Стойка помощи МГН – терминал E", "landmark": "синяя стойка со знаком доступности, кнопка вызова"}, "E_wc1": {"t": "E", "f": 1, "x": 210, "y": 250, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН – терминал E, 1 эт.", "landmark": "широкая дверь с кнопкой"}, "E_hall1": {"t": "E", "f": 1, "x": 350, "y": 140, "kind": "hall", "short": "Зал 1 эт.", "name": "Центральный зал 1 этажа (терминал E)", "landmark": "колонна с большим табло вылета"}, "E_esc1": {"t": "E", "f": 1, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы на 2 этаж", "landmark": "звуковой маячок у эскалатора"}, "E_st1": {"t": "E", "f": 1, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница на 2 этаж", "landmark": "контрастная разметка ступеней"}, "E_lift1": {"t": "E", "f": 1, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (1 этаж)", "landmark": "стеклянная шахта, кнопки со шрифтом Брайля"}, "E_esc2": {"t": "E", "f": 2, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Площадка у эскалаторов (2 эт.)", "landmark": "звуковой маячок"}, "E_st2": {"t": "E", "f": 2, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница (2 эт.)", "landmark": "поручни с тактильными метками"}, "E_lift2": {"t": "E", "f": 2, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (2 этаж)", "landmark": "стеклянная шахта"}, "E_hall2": {"t": "E", "f": 2, "x": 720, "y": 140, "kind": "hall", "short": "Зал регистрации", "name": "Зал регистрации (терминал E)", "landmark": "табло регистрации над стойками"}, "E_chk": {"t": "E", "f": 2, "x": 830, "y": 50, "kind": "stage", "short": "Регистрация", "name": "Стойки регистрации", "landmark": "ряд стоек, желтые номера", "stage": "checkin"}, "E_chkm": {"t": "E", "f": 2, "x": 830, "y": 235, "kind": "stage", "short": "Регистрация МГН", "name": "Стойка регистрации для МГН", "landmark": "низкая стойка со знаком доступности", "stage": "checkin", "mgn": true}, "E_sec": {"t": "E", "f": 2, "x": 1050, "y": 70, "kind": "stage", "short": "Досмотр", "name": "Предполетный досмотр", "landmark": "рамки металлоискателей", "stage": "security"}, "E_secm": {"t": "E", "f": 2, "x": 1050, "y": 235, "kind": "stage", "short": "Досмотр МГН", "name": "Досмотр – широкая линия для МГН", "landmark": "линия со знаком доступности", "stage": "security", "mgn": true}, "E_pas": {"t": "E", "f": 2, "x": 945, "y": 150, "kind": "stage", "short": "Паспортный контроль", "name": "Паспортный контроль", "landmark": "кабины пограничников, крайняя – с пониженным окном", "stage": "passport"}, "E_aesc2": {"t": "E", "f": 2, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы в зону вылета", "landmark": "звуковой маячок"}, "E_alift2": {"t": "E", "f": 2, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт в зону вылета", "landmark": "кнопки со шрифтом Брайля"}, "E_aesc3": {"t": "E", "f": 3, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы (3 эт.)", "landmark": "звуковой маячок"}, "E_alift3": {"t": "E", "f": 3, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт (3 этаж)", "landmark": "стеклянная шахта"}, "E_air": {"t": "E", "f": 3, "x": 1000, "y": 150, "kind": "hall", "short": "Зона вылета", "name": "Зона вылета (3 эт.)", "landmark": "табло вылета и кафе"}, "E_wc3": {"t": "E", "f": 3, "x": 1110, "y": 255, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН (зона вылета)", "landmark": "широкая дверь с кнопкой"}, "E_pst": {"t": "E", "f": 3, "x": 850, "y": 90, "kind": "hall", "short": "Лестн. переход", "name": "Лестничный переход к дальним выходам", "landmark": "перила с тактильными метками"}, "E_ptr": {"t": "E", "f": 3, "x": 850, "y": 210, "kind": "hall", "short": "Траволатор", "name": "Траволатор к дальним выходам", "landmark": "движущаяся дорожка с поручнями"}, "E_far": {"t": "E", "f": 3, "x": 690, "y": 150, "kind": "hall", "short": "Дальние выходы", "name": "Галерея дальних выходов", "landmark": "указатели выходов"}, "E31": {"t": "E", "f": 3, "x": 1000, "y": 40, "kind": "gate", "short": "E31", "name": "Выход на посадку E31", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "E33": {"t": "E", "f": 3, "x": 1000, "y": 260, "kind": "gate", "short": "E33", "name": "Выход на посадку E33", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "E40": {"t": "E", "f": 3, "x": 690, "y": 40, "kind": "gate", "short": "E40", "name": "Выход на посадку E40", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "E44": {"t": "E", "f": 3, "x": 690, "y": 260, "kind": "gate", "short": "E44", "name": "Выход на посадку E44", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "F_ent": {"t": "F", "f": 1, "x": 70, "y": 140, "kind": "entry", "short": "Вход", "name": "Вход в терминал F (досмотр на входе)", "landmark": "автоматические двери, рамка досмотра; крайняя рамка – широкая"}, "F_help": {"t": "F", "f": 1, "x": 210, "y": 140, "kind": "service", "short": "Помощь МГН", "name": "Стойка помощи МГН – терминал F", "landmark": "синяя стойка со знаком доступности, кнопка вызова"}, "F_wc1": {"t": "F", "f": 1, "x": 210, "y": 250, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН – терминал F, 1 эт.", "landmark": "широкая дверь с кнопкой"}, "F_hall1": {"t": "F", "f": 1, "x": 350, "y": 140, "kind": "hall", "short": "Зал 1 эт.", "name": "Центральный зал 1 этажа (терминал F)", "landmark": "колонна с большим табло вылета"}, "F_esc1": {"t": "F", "f": 1, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы на 2 этаж", "landmark": "звуковой маячок у эскалатора"}, "F_st1": {"t": "F", "f": 1, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница на 2 этаж", "landmark": "контрастная разметка ступеней"}, "F_lift1": {"t": "F", "f": 1, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (1 этаж)", "landmark": "стеклянная шахта, кнопки со шрифтом Брайля"}, "F_esc2": {"t": "F", "f": 2, "x": 480, "y": 75, "kind": "vertical", "short": "Эскалатор", "name": "Площадка у эскалаторов (2 эт.)", "landmark": "звуковой маячок"}, "F_st2": {"t": "F", "f": 2, "x": 480, "y": 215, "kind": "vertical", "short": "Лестница", "name": "Лестница (2 эт.)", "landmark": "поручни с тактильными метками"}, "F_lift2": {"t": "F", "f": 2, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (2 этаж)", "landmark": "стеклянная шахта"}, "F_hall2": {"t": "F", "f": 2, "x": 720, "y": 140, "kind": "hall", "short": "Зал регистрации", "name": "Зал регистрации (терминал F)", "landmark": "табло регистрации над стойками"}, "F_chk": {"t": "F", "f": 2, "x": 830, "y": 50, "kind": "stage", "short": "Регистрация", "name": "Стойки регистрации", "landmark": "ряд стоек, желтые номера", "stage": "checkin"}, "F_chkm": {"t": "F", "f": 2, "x": 830, "y": 235, "kind": "stage", "short": "Регистрация МГН", "name": "Стойка регистрации для МГН", "landmark": "низкая стойка со знаком доступности", "stage": "checkin", "mgn": true}, "F_sec": {"t": "F", "f": 2, "x": 1050, "y": 70, "kind": "stage", "short": "Досмотр", "name": "Предполетный досмотр", "landmark": "рамки металлоискателей", "stage": "security"}, "F_secm": {"t": "F", "f": 2, "x": 1050, "y": 235, "kind": "stage", "short": "Досмотр МГН", "name": "Досмотр – широкая линия для МГН", "landmark": "линия со знаком доступности", "stage": "security", "mgn": true}, "F_pas": {"t": "F", "f": 2, "x": 945, "y": 150, "kind": "stage", "short": "Паспортный контроль", "name": "Паспортный контроль", "landmark": "кабины пограничников, крайняя – с пониженным окном", "stage": "passport"}, "F_aesc2": {"t": "F", "f": 2, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы в зону вылета", "landmark": "звуковой маячок"}, "F_alift2": {"t": "F", "f": 2, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт в зону вылета", "landmark": "кнопки со шрифтом Брайля"}, "F_aesc3": {"t": "F", "f": 3, "x": 1160, "y": 70, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы (3 эт.)", "landmark": "звуковой маячок"}, "F_alift3": {"t": "F", "f": 3, "x": 1250, "y": 150, "kind": "vertical", "short": "Лифт", "name": "Лифт (3 этаж)", "landmark": "стеклянная шахта"}, "F_air": {"t": "F", "f": 3, "x": 1000, "y": 150, "kind": "hall", "short": "Зона вылета", "name": "Зона вылета (3 эт.)", "landmark": "табло вылета и кафе"}, "F_wc3": {"t": "F", "f": 3, "x": 1110, "y": 255, "kind": "wc", "short": "WC МГН", "name": "Туалет для МГН (зона вылета)", "landmark": "широкая дверь с кнопкой"}, "F_pst": {"t": "F", "f": 3, "x": 850, "y": 90, "kind": "hall", "short": "Лестн. переход", "name": "Лестничный переход к дальним выходам", "landmark": "перила с тактильными метками"}, "F_ptr": {"t": "F", "f": 3, "x": 850, "y": 210, "kind": "hall", "short": "Траволатор", "name": "Траволатор к дальним выходам", "landmark": "движущаяся дорожка с поручнями"}, "F_far": {"t": "F", "f": 3, "x": 690, "y": 150, "kind": "hall", "short": "Дальние выходы", "name": "Галерея дальних выходов", "landmark": "указатели выходов"}, "F51": {"t": "F", "f": 3, "x": 1000, "y": 40, "kind": "gate", "short": "F51", "name": "Выход на посадку F51", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "F54": {"t": "F", "f": 3, "x": 1000, "y": 260, "kind": "gate", "short": "F54", "name": "Выход на посадку F54", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "F60": {"t": "F", "f": 3, "x": 690, "y": 40, "kind": "gate", "short": "F60", "name": "Выход на посадку F60", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "F63": {"t": "F", "f": 3, "x": 690, "y": 260, "kind": "gate", "short": "F63", "name": "Выход на посадку F63", "landmark": "желтое табло с номером выхода", "gate": true, "intl": true}, "aex_N": {"t": "B", "f": 1, "x": 350, "y": 255, "kind": "rail", "short": "Аэроэкспресс", "name": "Аэроэкспресс – северная станция (терминал B)", "landmark": "платформа на 1 этаже, выход к залу прилета"}, "B_apmd": {"t": "B", "f": 1, "x": 720, "y": 240, "kind": "vertical", "short": "К поезду", "name": "Спуск к межтерминальному поезду", "landmark": "указатель «Поезд к D, E, F»"}, "B_galC": {"t": "B", "f": 1, "x": 1000, "y": 140, "kind": "link", "short": "→ C", "name": "Галерея в терминал C", "landmark": "крытая галерея, указатели «C»"}, "B_lift0": {"t": "B", "f": 0, "x": 600, "y": 140, "kind": "vertical", "short": "Лифт", "name": "Лифт (−1 этаж)", "landmark": "кнопки со шрифтом Брайля"}, "B_apme0": {"t": "B", "f": 0, "x": 720, "y": 140, "kind": "vertical", "short": "Эскалатор", "name": "Эскалаторы к платформе", "landmark": "звуковой маячок"}, "apm_N": {"t": "B", "f": 0, "x": 860, "y": 140, "kind": "train", "short": "Поезд", "name": "Межтерминальный поезд – северная станция", "landmark": "платформа с раздвижными дверями, вход без ступенек"}, "C_galB": {"t": "C", "f": 1, "x": 70, "y": 255, "kind": "link", "short": "← B", "name": "Галерея из терминала B", "landmark": "крытая галерея"}, "aex_S": {"t": "S", "f": 1, "x": 260, "y": 140, "kind": "rail", "short": "Аэроэкспресс", "name": "Аэроэкспресс – южная станция", "landmark": "платформа, выход в переходную зону"}, "S_hub": {"t": "S", "f": 1, "x": 620, "y": 140, "kind": "hall", "short": "Переход D ↔ E", "name": "Переходная зона между терминалами D и E", "landmark": "развилка: налево – D, направо – E"}, "S_lift1": {"t": "S", "f": 1, "x": 820, "y": 75, "kind": "vertical", "short": "Лифт", "name": "Лифт к поезду", "landmark": "кнопки со шрифтом Брайля"}, "S_esc1": {"t": "S", "f": 1, "x": 820, "y": 215, "kind": "vertical", "short": "Эскалатор", "name": "Эскалатор к поезду", "landmark": "звуковой маячок"}, "S_lift0": {"t": "S", "f": 0, "x": 820, "y": 75, "kind": "vertical", "short": "Лифт", "name": "Лифт (−1 этаж)", "landmark": "стеклянная шахта"}, "S_esc0": {"t": "S", "f": 0, "x": 820, "y": 215, "kind": "vertical", "short": "Эскалатор", "name": "Эскалатор (−1 этаж)", "landmark": "звуковой маячок"}, "apm_S": {"t": "S", "f": 0, "x": 1080, "y": 140, "kind": "train", "short": "Поезд", "name": "Межтерминальный поезд – южная станция", "landmark": "платформа с раздвижными дверями, вход без ступенек"}, "D_galS": {"t": "D", "f": 1, "x": 1000, "y": 140, "kind": "link", "short": "→ Аэроэкспресс", "name": "Переход к Аэроэкспрессу и поезду", "landmark": "указатели «Аэроэкспресс»"}, "E_galS": {"t": "E", "f": 1, "x": 70, "y": 255, "kind": "link", "short": "← D", "name": "Переход из транспортного узла", "landmark": "крытый переход"}, "E_galF": {"t": "E", "f": 1, "x": 1000, "y": 140, "kind": "link", "short": "→ F", "name": "Галерея в терминал F", "landmark": "крытая галерея"}, "F_galE": {"t": "F", "f": 1, "x": 70, "y": 255, "kind": "link", "short": "← E", "name": "Галерея из терминала E", "landmark": "крытая галерея"}}, "EDGES": [["B_ent", "B_help", "walk", 63], ["B_help", "B_wc1", "walk", 50], ["B_help", "B_hall1", "walk", 63], ["B_hall1", "B_esc1", "walk", 65], ["B_hall1", "B_st1", "walk", 68], ["B_hall1", "B_lift1", "walk", 112], ["B_esc1", "B_lift1", "walk", 61], ["B_st1", "B_lift1", "walk", 64], ["B_esc1", "B_esc2", "escalator", 20], ["B_st1", "B_st2", "stairs", 20], ["B_lift1", "B_lift2", "elevator", 8], ["B_esc2", "B_hall2", "walk", 112], ["B_lift2", "B_hall2", "walk", 54], ["B_st2", "B_lift2", "walk", 64], ["B_esc2", "B_lift2", "walk", 61], ["B_hall2", "B_chk", "walk", 64], ["B_hall2", "B_chkm", "walk", 65], ["B_chk", "B_chkm", "walk", 83], ["B_chk", "B_sec", "narrow", 99], ["B_chkm", "B_secm", "walk", 99], ["B_sec", "B_air", "walk", 61], ["B_secm", "B_air", "walk", 63], ["B_air", "B_pst", "stairs", 41], ["B_pst", "B_far", "stairs", 41], ["B_air", "B_ptr", "travelator", 41], ["B_ptr", "B_far", "travelator", 41], ["B_air", "B03", "walk", 50], ["B_air", "B07", "walk", 47], ["B_far", "B14", "walk", 50], ["B_far", "B18", "walk", 50], ["C_ent", "C_help", "walk", 59], ["C_help", "C_wc1", "walk", 46], ["C_help", "C_hall1", "walk", 59], ["C_hall1", "C_esc1", "walk", 61], ["C_hall1", "C_st1", "walk", 63], ["C_hall1", "C_lift1", "walk", 105], ["C_esc1", "C_lift1", "walk", 57], ["C_st1", "C_lift1", "walk", 59], ["C_esc1", "C_esc2", "escalator", 20], ["C_st1", "C_st2", "stairs", 20], ["C_lift1", "C_lift2", "elevator", 8], ["C_esc2", "C_hall2", "walk", 104], ["C_lift2", "C_hall2", "walk", 50], ["C_st2", "C_lift2", "walk", 59], ["C_esc2", "C_lift2", "walk", 57], ["C_hall2", "C_chk", "walk", 60], ["C_hall2", "C_chkm", "walk", 61], ["C_chk", "C_chkm", "walk", 78], ["C_chk", "C_pas", "walk", 64], ["C_chkm", "C_pas", "walk", 60], ["C_pas", "C_sec", "narrow", 55], ["C_pas", "C_secm", "walk", 57], ["C_sec", "C_aesc2", "walk", 46], ["C_secm", "C_alift2", "walk", 91], ["C_sec", "C_alift2", "walk", 90], ["C_secm", "C_aesc2", "walk", 83], ["C_aesc2", "C_alift2", "walk", 51], ["C_aesc2", "C_aesc3", "escalator", 20], ["C_alift2", "C_alift3", "elevator", 8], ["C_aesc3", "C_air", "walk", 75], ["C_alift3", "C_air", "walk", 105], ["C_air", "C_wc3", "walk", 64], ["C_air", "C_pst", "stairs", 68], ["C_pst", "C_far", "stairs", 72], ["C_air", "C_ptr", "travelator", 68], ["C_ptr", "C_far", "travelator", 72], ["C_air", "C31", "walk", 46], ["C_air", "C35", "walk", 46], ["C_far", "C42", "walk", 46], ["C_far", "C47", "walk", 46], ["D_ent", "D_help", "walk", 77], ["D_help", "D_wc1", "walk", 61], ["D_help", "D_hall1", "walk", 77], ["D_hall1", "D_esc1", "walk", 80], ["D_hall1", "D_st1", "walk", 83], ["D_hall1", "D_lift1", "walk", 138], ["D_esc1", "D_lift1", "walk", 75], ["D_st1", "D_lift1", "walk", 78], ["D_esc1", "D_esc2", "escalator", 20], ["D_st1", "D_st2", "stairs", 20], ["D_lift1", "D_lift2", "elevator", 8], ["D_esc2", "D_hall2", "walk", 137], ["D_lift2", "D_hall2", "walk", 66], ["D_st2", "D_lift2", "walk", 78], ["D_esc2", "D_lift2", "walk", 75], ["D_hall2", "D_chk", "walk", 78], ["D_hall2", "D_chkm", "walk", 80], ["D_chk", "D_chkm", "walk", 102], ["D_chk", "D_pas", "walk", 84], ["D_chkm", "D_pas", "walk", 79], ["D_pas", "D_sec", "narrow", 73], ["D_pas", "D_secm", "walk", 74], ["D_chk", "D_sec", "narrow", 121], ["D_chkm", "D_secm", "walk", 121], ["D_sec", "D_aesc2", "walk", 61], ["D_secm", "D_alift2", "walk", 120], ["D_sec", "D_alift2", "walk", 118], ["D_secm", "D_aesc2", "walk", 109], ["D_aesc2", "D_alift2", "walk", 66], ["D_aesc2", "D_aesc3", "escalator", 20], ["D_alift2", "D_alift3", "elevator", 8], ["D_aesc3", "D_air", "walk", 98], ["D_alift3", "D_air", "walk", 138], ["D_air", "D_wc3", "walk", 84], ["D_air", "D_pst", "stairs", 89], ["D_pst", "D_far", "stairs", 94], ["D_air", "D_ptr", "travelator", 89], ["D_ptr", "D_far", "travelator", 94], ["D_air", "D04", "walk", 61], ["D_air", "D09", "walk", 61], ["D_far", "D16", "walk", 61], ["D_far", "D22", "walk", 61], ["E_ent", "E_help", "walk", 56], ["E_help", "E_wc1", "walk", 44], ["E_help", "E_hall1", "walk", 56], ["E_hall1", "E_esc1", "walk", 58], ["E_hall1", "E_st1", "walk", 60], ["E_hall1", "E_lift1", "walk", 100], ["E_esc1", "E_lift1", "walk", 55], ["E_st1", "E_lift1", "walk", 57], ["E_esc1", "E_esc2", "escalator", 20], ["E_st1", "E_st2", "stairs", 20], ["E_lift1", "E_lift2", "elevator", 8], ["E_esc2", "E_hall2", "walk", 99], ["E_lift2", "E_hall2", "walk", 48], ["E_st2", "E_lift2", "walk", 57], ["E_esc2", "E_lift2", "walk", 55], ["E_hall2", "E_chk", "walk", 57], ["E_hall2", "E_chkm", "walk", 58], ["E_chk", "E_chkm", "walk", 74], ["E_chk", "E_pas", "walk", 61], ["E_chkm", "E_pas", "walk", 57], ["E_pas", "E_sec", "narrow", 53], ["E_pas", "E_secm", "walk", 54], ["E_sec", "E_aesc2", "walk", 44], ["E_secm", "E_alift2", "walk", 87], ["E_sec", "E_alift2", "walk", 86], ["E_secm", "E_aesc2", "walk", 79], ["E_aesc2", "E_alift2", "walk", 48], ["E_aesc2", "E_aesc3", "escalator", 20], ["E_alift2", "E_alift3", "elevator", 8], ["E_aesc3", "E_air", "walk", 72], ["E_alift3", "E_air", "walk", 100], ["E_air", "E_wc3", "walk", 61], ["E_air", "E_pst", "stairs", 65], ["E_pst", "E_far", "stairs", 68], ["E_air", "E_ptr", "travelator", 65], ["E_ptr", "E_far", "travelator", 68], ["E_air", "E31", "walk", 44], ["E_air", "E33", "walk", 44], ["E_far", "E40", "walk", 44], ["E_far", "E44", "walk", 44], ["F_ent", "F_help", "walk", 56], ["F_help", "F_wc1", "walk", 44], ["F_help", "F_hall1", "walk", 56], ["F_hall1", "F_esc1", "walk", 58], ["F_hall1", "F_st1", "walk", 60], ["F_hall1", "F_lift1", "walk", 100], ["F_esc1", "F_lift1", "walk", 55], ["F_st1", "F_lift1", "walk", 57], ["F_esc1", "F_esc2", "escalator", 20], ["F_st1", "F_st2", "stairs", 20], ["F_lift1", "F_lift2", "elevator", 8], ["F_esc2", "F_hall2", "walk", 99], ["F_lift2", "F_hall2", "walk", 48], ["F_st2", "F_lift2", "walk", 57], ["F_esc2", "F_lift2", "walk", 55], ["F_hall2", "F_chk", "walk", 57], ["F_hall2", "F_chkm", "walk", 58], ["F_chk", "F_chkm", "walk", 74], ["F_chk", "F_pas", "walk", 61], ["F_chkm", "F_pas", "walk", 57], ["F_pas", "F_sec", "narrow", 53], ["F_pas", "F_secm", "walk", 54], ["F_sec", "F_aesc2", "walk", 44], ["F_secm", "F_alift2", "walk", 87], ["F_sec", "F_alift2", "walk", 86], ["F_secm", "F_aesc2", "walk", 79], ["F_aesc2", "F_alift2", "walk", 48], ["F_aesc2", "F_aesc3", "escalator", 20], ["F_alift2", "F_alift3", "elevator", 8], ["F_aesc3", "F_air", "walk", 72], ["F_alift3", "F_air", "walk", 100], ["F_air", "F_wc3", "walk", 61], ["F_air", "F_pst", "stairs", 65], ["F_pst", "F_far", "stairs", 68], ["F_air", "F_ptr", "travelator", 65], ["F_ptr", "F_far", "travelator", 68], ["F_air", "F51", "walk", 44], ["F_air", "F54", "walk", 44], ["F_far", "F60", "walk", 44], ["F_far", "F63", "walk", 44], ["B_hall1", "aex_N", "walk", 52], ["B_hall1", "B_apmd", "walk", 172], ["B_lift1", "B_apmd", "walk", 70], ["B_hall1", "B_galC", "walk", 292], ["B_lift1", "B_galC", "walk", 180], ["B_apmd", "B_apme0", "escalator", 20], ["B_lift1", "B_lift0", "elevator", 8], ["B_lift0", "apm_N", "walk", 117], ["B_apme0", "apm_N", "walk", 63], ["B_lift0", "B_apme0", "walk", 54], ["C_galB", "C_help", "walk", 76], ["B_galC", "C_galB", "gallery", 220], ["aex_S", "S_hub", "walk", 126], ["S_hub", "S_lift1", "walk", 74], ["S_hub", "S_esc1", "walk", 75], ["S_lift0", "apm_S", "walk", 94], ["S_esc0", "apm_S", "walk", 95], ["S_lift0", "S_esc0", "walk", 49], ["S_lift1", "S_lift0", "elevator", 8], ["S_esc1", "S_esc0", "escalator", 20], ["D_hall1", "D_galS", "walk", 358], ["D_lift1", "D_galS", "walk", 220], ["E_lift1", "E_galF", "walk", 160], ["E_galS", "E_help", "walk", 72], ["E_hall1", "E_galF", "walk", 260], ["F_galE", "F_help", "walk", 72], ["D_galS", "S_hub", "gallery", 160], ["S_hub", "E_galS", "gallery", 130], ["E_galF", "F_galE", "gallery", 210], ["apm_N", "apm_S", "train", 2000]], "TERMINALS": {"B": {"short": "внутренние рейсы", "name": "Терминал B", "complex": "Северный комплекс", "open": true, "status": "Работает · внутренние рейсы «Аэрофлота» и «России»", "scale": 0.45, "floors": {"2": "2 этаж – вылет: регистрация, досмотр, выходы на посадку", "1": "1 этаж – вход, прилет, северная станция Аэроэкспресса", "0": "−1 этаж – межтерминальный поезд"}}, "C": {"short": "международные рейсы", "name": "Терминал C", "complex": "Северный комплекс", "open": true, "status": "Работает · международные рейсы", "scale": 0.42, "floors": {"3": "3 этаж – зона вылета, выходы на посадку", "2": "2 этаж – регистрация, паспортный контроль, досмотр", "1": "1 этаж – вход, прилет, галерея в терминал B"}}, "D": {"short": "рейсы «Победы»", "name": "Терминал D", "complex": "Южный комплекс", "open": true, "status": "Работает · рейсы «Победы» (с июня 2024 г.)", "scale": 0.55, "floors": {"3": "3 этаж – зона вылета, выходы на посадку", "2": "2 этаж – регистрация (внутренние и международные), контроль", "1": "1 этаж – вход, прилет, переход к Аэроэкспрессу и поезду"}}, "S": {"short": "Аэроэкспресс и поезд", "name": "Транспортный узел", "complex": "Южный комплекс", "open": true, "status": "Южная станция Аэроэкспресса и межтерминального поезда, между D и E", "scale": 0.35, "floors": {"1": "Уровень платформ – Аэроэкспресс, переходы в терминалы D и E", "0": "−1 этаж – межтерминальный поезд"}}, "E": {"short": "не работает", "name": "Терминал E", "complex": "Южный комплекс", "open": false, "status": "Не работает с 2020 г. (по данным на 2024 г.)", "scale": 0.4, "floors": {"3": "3 этаж – выходы на посадку", "2": "2 этаж – регистрация, паспортный контроль", "1": "1 этаж – вход, прилет, переходы в D и F"}}, "F": {"short": "не работает", "name": "Терминал F", "complex": "Южный комплекс", "open": false, "status": "Законсервирован (по данным на 2024 г.)", "scale": 0.4, "floors": {"3": "3 этаж – посадка на рейс", "2": "2 этаж – регистрация, паспортный контроль", "1": "1 этаж – вход, прилет, галерея из терминала E"}}}, "TERM_ORDER": ["B", "C", "D", "S", "E", "F"], "TERM_IN": {"B": "в терминал B", "C": "в терминал C", "D": "в терминал D", "E": "в терминал E", "F": "в терминал F", "S": "в транспортный узел (Аэроэкспресс и поезд)"}, "OVERVIEW": {"B": [110, 60, 470, 165], "C": [500, 60, 780, 165], "D": [40, 250, 320, 355], "S": [350, 262, 500, 343], "E": [530, 250, 760, 355], "F": [790, 250, 1060, 355]}, "GATES": {"B03": {"t": "B", "intl": false}, "B07": {"t": "B", "intl": false}, "B14": {"t": "B", "intl": false}, "B18": {"t": "B", "intl": false}, "C31": {"t": "C", "intl": true}, "C35": {"t": "C", "intl": true}, "C42": {"t": "C", "intl": true}, "C47": {"t": "C", "intl": true}, "D04": {"t": "D", "intl": false}, "D09": {"t": "D", "intl": false}, "D16": {"t": "D", "intl": true}, "D22": {"t": "D", "intl": true}, "E31": {"t": "E", "intl": true}, "E33": {"t": "E", "intl": true}, "E40": {"t": "E", "intl": true}, "E44": {"t": "E", "intl": true}, "F51": {"t": "F", "intl": true}, "F54": {"t": "F", "intl": true}, "F60": {"t": "F", "intl": true}, "F63": {"t": "F", "intl": true}}, "STARTS": ["aex_S", "aex_N", "B_ent", "C_ent", "D_ent", "E_ent", "F_ent"], "PLACES": {"help": {"label": "Ближайшая стойка помощи МГН", "nodes": ["B_help", "C_help", "D_help"]}, "wc": {"label": "Ближайший туалет для МГН", "nodes": ["B_wc1", "C_wc1", "C_wc3", "D_wc1", "D_wc3"]}, "aex": {"label": "Аэроэкспресс", "nodes": ["aex_N", "aex_S"]}}, "CATS": {"blind": {"label": "Незрячий / слабовидящий", "speed": 0.7, "comm": "voice", "rules": {"escalator": 10, "stairs": 3, "narrow": 2, "elevator": 0.8, "travelator": 1.5}, "chk_penalty": 0, "tips": ["Представьтесь и назовите свою должность – пассажир вас не видит", "Предложите свой локоть, не тяните пассажира за руку", "Проговаривайте вслух все, что делаете с документами и вещами", "Собака-проводник проходит вместе с хозяином, не отвлекайте ее"]}, "deaf": {"label": "Глухой / слабослышащий", "speed": 1.2, "comm": "vibration", "rules": {}, "chk_penalty": 0, "tips": ["Смотрите в лицо пассажиру, говорите четко и не кричите", "Дублируйте все текстом: экран, планшет, листок бумаги", "Не рассчитывайте на звуковые объявления – сообщите о посадке лично", "Уточните, нужен ли сурдопереводчик (РЖЯ)"]}, "wheelchair": {"label": "На кресле-коляске", "speed": 0.9, "comm": "text", "rules": {"stairs": null, "escalator": null, "narrow": null}, "chk_penalty": 200, "tips": ["Во время разговора будьте на уровне глаз пассажира", "Не трогайте коляску без согласия пассажира", "Досмотр – без вставания с кресла, по желанию в отдельной комнате", "Для посадки заранее вызовите амбулифт, если нет телетрапа"]}, "elderly": {"label": "Пожилой пассажир", "speed": 0.6, "comm": "text", "rules": {"stairs": 5, "escalator": 2}, "chk_penalty": 40, "tips": ["Говорите спокойно, повторите главное: выход и время посадки", "Предложите сопровождение или кресло-коляску", "Проверьте, что пассажир понял, куда идти дальше"]}, "cognitive": {"label": "Когнитивные особенности", "speed": 0.8, "comm": "text", "rules": {"narrow": 2, "stairs": 1.5, "travelator": 1.2}, "chk_penalty": 40, "tips": ["Короткие простые фразы, одна просьба за раз", "Покажите направление рукой и назовите заметный ориентир", "Не торопите, уточните, понял ли пассажир", "Предложите сопровождение до выхода на посадку"]}}, "EDGE_STYLE": {"walk": {"color": "#B8C0CC", "dash": "", "name": "проход"}, "gallery": {"color": "#7C8DB5", "dash": "", "name": "галерея"}, "narrow": {"color": "#9E7B5F", "dash": "3,4", "name": "узкий проход"}, "ramp": {"color": "#079455", "dash": "", "name": "пандус"}, "travelator": {"color": "#0BA5EC", "dash": "12,4", "name": "траволатор"}, "stairs": {"color": "#D92D20", "dash": "8,5", "name": "лестница"}, "escalator": {"color": "#F79009", "dash": "10,4", "name": "эскалатор"}, "elevator": {"color": "#7A2E9E", "dash": "2,4", "name": "лифт"}, "train": {"color": "#0B1F4B", "dash": "14,6", "name": "поезд"}}, "NODE_COLORS": {"entry": "#0B1F4B", "service": "#079455", "wc": "#0E9384", "hall": "#98A2B3", "stage": "#F79009", "vertical": "#7A2E9E", "gate": "#FFD200", "rail": "#D92D20", "train": "#1A56DB", "link": "#7C8DB5"}, "VERTICAL_TIME": {"escalator": 15, "stairs": 30, "elevator": 60}, "TRAIN_SEC": 420, "STOP_TEXT": {"checkin": "Регистрация: покажите цифровую карту – сотрудник сразу увидит ваши потребности.", "passport": "Паспортный контроль: приготовьте паспорт и покажите цифровую карту пограничнику.", "security": "Досмотр: покажите цифровую карту – сотрудник уже знает, как вам помочь.", "gate": "Вы у выхода на посадку {gate}. Сотрудник выхода знает о вас, пассажиров с ОВЗ приглашают первыми.", "place": "Вы на месте: {place}."}, "TRAIN_TO": {"apm_N": "северной станции (терминалы B и C)", "apm_S": "южной станции (терминалы D, E, F)"}, "DECOR": {"B": {"1": [{"t_": "zone", "x": -16, "y": -8, "w": 52, "h": 286, "s": "outside", "label": null}, {"t_": "icon", "x": 10, "y": 40, "kind": "taxi"}, {"t_": "icon", "x": 10, "y": 230, "kind": "P"}, {"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 130, "y": 8, "w": 300, "h": 262, "s": "land", "label": "Зал прилета и встречающих"}, {"t_": "zone", "x": 160, "y": 108, "w": 100, "h": 66, "s": "service", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 745, "y": 8, "w": 230, "h": 105, "s": "bag", "label": "Выдача багажа"}, {"t_": "belt", "x": 770, "y": 40, "w": 80, "h": 52}, {"t_": "belt", "x": 870, "y": 40, "w": 80, "h": 52}, {"t_": "zone", "x": 745, "y": 175, "w": 110, "h": 95, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 760, "y": 205, "cols": 7, "rows": 4}, {"t_": "zone", "x": 865, "y": 175, "w": 110, "h": 95, "s": "shop", "label": "Аптека"}, {"t_": "zone", "x": 985, "y": 118, "w": 335, "h": 44, "s": "corridor", "label": "Галерея в терминал C  →"}, {"t_": "zone", "x": 1000, "y": 8, "w": 310, "h": 100, "s": "shop", "label": "Кассы авиакомпаний"}, {"t_": "desks", "x": 1030, "y": 60, "n": 8, "w": 20, "h": 12, "gap": 12, "d": "h", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 172, "w": 310, "h": 98, "s": "service", "label": "Камера хранения · зал ожидания"}, {"t_": "seats", "x": 1030, "y": 210, "cols": 18, "rows": 4}, {"t_": "zone", "x": 270, "y": 216, "w": 170, "h": 62, "s": "platform", "label": "Платформа"}, {"t_": "track", "x1": 262, "x2": 445, "y": 272}, {"t_": "zone", "x": 660, "y": 205, "w": 120, "h": 66, "s": "core", "label": null}], "2": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 370, "h": 112, "s": "food", "label": "Фуд-корт"}, {"t_": "seats", "x": 85, "y": 45, "cols": 26, "rows": 5}, {"t_": "zone", "x": 60, "y": 168, "w": 370, "h": 102, "s": "shop", "label": "Магазины · кассы · банкоматы"}, {"t_": "zone", "x": 80, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 148, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 216, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 284, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 352, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 660, "y": 8, "w": 220, "h": 262, "s": "land", "label": "Зал регистрации"}, {"t_": "desks", "x": 760, "y": 26, "n": 6, "w": 12, "h": 12, "gap": 6, "d": "h", "color": "#98A2B3"}, {"t_": "line", "x1": 752, "y1": 22, "x2": 870, "y2": 22}, {"t_": "desks", "x": 800, "y": 268, "n": 1, "w": 44, "h": 8, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1000, "y": 8, "w": 105, "h": 262, "s": "control", "label": "Досмотр"}, {"t_": "desks", "x": 1022, "y": 28, "n": 4, "w": 8, "h": 26, "gap": 12, "d": "h", "color": "#8A5A00"}, {"t_": "desks", "x": 1022, "y": 256, "n": 1, "w": 56, "h": 10, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1110, "y": -8, "w": 210, "h": 286, "s": "air", "label": "Зона вылета"}, {"t_": "zone", "x": 1102, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 1110, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1168, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 1102, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 1110, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1168, "y": 256, "cols": 4, "rows": 1}, {"t_": "zone", "x": 1242, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 1250, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1308, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 1242, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 1250, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1308, "y": 256, "cols": 4, "rows": 1}], "0": [{"t_": "zone", "x": 40, "y": -8, "w": 500, "h": 286, "s": "tech", "label": "Технические помещения"}, {"t_": "zone", "x": 560, "y": 30, "w": 760, "h": 175, "s": "platform", "label": "Платформа межтерминального поезда"}, {"t_": "track", "x1": 560, "x2": 1320, "y": 238}, {"t_": "train", "x": 760, "y": 220, "w": 320, "h": 30, "label": "Поезд → D, E, F", "color": "#0B1F4B"}, {"t_": "text", "x": 1300, "y": 270, "text": "тоннель ~2 км · ~4 мин →", "anchor": "end", "bold": true}]}, "C": {"1": [{"t_": "zone", "x": -16, "y": -8, "w": 52, "h": 286, "s": "outside", "label": null}, {"t_": "icon", "x": 10, "y": 40, "kind": "taxi"}, {"t_": "icon", "x": 10, "y": 230, "kind": "P"}, {"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 130, "y": 8, "w": 300, "h": 262, "s": "land", "label": "Зал прилета и встречающих"}, {"t_": "zone", "x": 160, "y": 108, "w": 100, "h": 66, "s": "service", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 745, "y": 8, "w": 230, "h": 105, "s": "bag", "label": "Выдача багажа"}, {"t_": "belt", "x": 770, "y": 40, "w": 80, "h": 52}, {"t_": "belt", "x": 870, "y": 40, "w": 80, "h": 52}, {"t_": "zone", "x": 745, "y": 175, "w": 110, "h": 95, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 760, "y": 205, "cols": 7, "rows": 4}, {"t_": "zone", "x": 865, "y": 175, "w": 110, "h": 95, "s": "shop", "label": "Аптека"}, {"t_": "zone", "x": 1000, "y": 8, "w": 310, "h": 262, "s": "land", "label": "Зал ожидания"}, {"t_": "seats", "x": 1030, "y": 60, "cols": 20, "rows": 8}, {"t_": "zone", "x": -16, "y": 236, "w": 130, "h": 40, "s": "corridor", "label": "← из терминала B"}], "2": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 370, "h": 112, "s": "food", "label": "Фуд-корт"}, {"t_": "seats", "x": 85, "y": 45, "cols": 26, "rows": 5}, {"t_": "zone", "x": 60, "y": 168, "w": 370, "h": 102, "s": "shop", "label": "Магазины · кассы · банкоматы"}, {"t_": "zone", "x": 80, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 148, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 216, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 284, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 352, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 660, "y": 8, "w": 220, "h": 262, "s": "land", "label": "Зал регистрации"}, {"t_": "desks", "x": 760, "y": 26, "n": 6, "w": 12, "h": 12, "gap": 6, "d": "h", "color": "#98A2B3"}, {"t_": "line", "x1": 752, "y1": 22, "x2": 870, "y2": 22}, {"t_": "desks", "x": 800, "y": 268, "n": 1, "w": 44, "h": 8, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 900, "y": 88, "w": 92, "h": 124, "s": "control", "label": "Паспорт"}, {"t_": "desks", "x": 912, "y": 108, "n": 4, "w": 14, "h": 14, "gap": 10, "d": "v", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 8, "w": 105, "h": 262, "s": "control", "label": "Досмотр"}, {"t_": "desks", "x": 1022, "y": 28, "n": 4, "w": 8, "h": 26, "gap": 12, "d": "h", "color": "#8A5A00"}, {"t_": "desks", "x": 1022, "y": 256, "n": 1, "w": 56, "h": 10, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1110, "y": -8, "w": 210, "h": 286, "s": "air", "label": "Чистая зона"}, {"t_": "text", "x": 1215, "y": 250, "text": "↑ в зону вылета", "anchor": "middle", "bold": true}], "3": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 230, "h": 120, "s": "lounge", "label": "Бизнес-зал"}, {"t_": "seats", "x": 80, "y": 50, "cols": 15, "rows": 5}, {"t_": "zone", "x": 60, "y": 150, "w": 230, "h": 120, "s": "service", "label": "Детская комната"}, {"t_": "zone", "x": 310, "y": 8, "w": 230, "h": 262, "s": "shop", "label": "Duty Free"}, {"t_": "desks", "x": 335, "y": 50, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 102, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 154, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 206, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "zone", "x": 560, "y": -8, "w": 760, "h": 286, "s": "air", "label": "Зона вылета"}, {"t_": "zone", "x": 732, "y": 116, "w": 96, "h": 68, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 742, "y": 140, "cols": 6, "rows": 3}, {"t_": "zone", "x": 1125, "y": 30, "w": 185, "h": 160, "s": "core", "label": null}, {"t_": "zone", "x": 1070, "y": 228, "w": 80, "h": 46, "s": "service", "label": null}, {"t_": "zone", "x": 942, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 942, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 256, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 256, "cols": 4, "rows": 1}]}, "D": {"1": [{"t_": "zone", "x": -16, "y": -8, "w": 52, "h": 286, "s": "outside", "label": null}, {"t_": "icon", "x": 10, "y": 40, "kind": "taxi"}, {"t_": "icon", "x": 10, "y": 230, "kind": "P"}, {"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 130, "y": 8, "w": 300, "h": 262, "s": "land", "label": "Зал прилета и встречающих"}, {"t_": "zone", "x": 160, "y": 108, "w": 100, "h": 66, "s": "service", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 745, "y": 8, "w": 230, "h": 105, "s": "bag", "label": "Выдача багажа"}, {"t_": "belt", "x": 770, "y": 40, "w": 80, "h": 52}, {"t_": "belt", "x": 870, "y": 40, "w": 80, "h": 52}, {"t_": "zone", "x": 745, "y": 175, "w": 110, "h": 95, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 760, "y": 205, "cols": 7, "rows": 4}, {"t_": "zone", "x": 865, "y": 175, "w": 110, "h": 95, "s": "shop", "label": "Аптека"}, {"t_": "zone", "x": 985, "y": 118, "w": 335, "h": 44, "s": "corridor", "label": "К Аэроэкспрессу и поезду  →"}, {"t_": "zone", "x": 1000, "y": 8, "w": 310, "h": 100, "s": "shop", "label": "Кассы авиакомпаний"}, {"t_": "desks", "x": 1030, "y": 60, "n": 8, "w": 20, "h": 12, "gap": 12, "d": "h", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 172, "w": 310, "h": 98, "s": "service", "label": "Камера хранения · зал ожидания"}, {"t_": "seats", "x": 1030, "y": 210, "cols": 18, "rows": 4}], "2": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 370, "h": 112, "s": "food", "label": "Фуд-корт"}, {"t_": "seats", "x": 85, "y": 45, "cols": 26, "rows": 5}, {"t_": "zone", "x": 60, "y": 168, "w": 370, "h": 102, "s": "shop", "label": "Магазины · кассы · банкоматы"}, {"t_": "zone", "x": 80, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 148, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 216, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 284, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 352, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 660, "y": 8, "w": 220, "h": 262, "s": "land", "label": "Зал регистрации"}, {"t_": "desks", "x": 760, "y": 26, "n": 6, "w": 12, "h": 12, "gap": 6, "d": "h", "color": "#98A2B3"}, {"t_": "line", "x1": 752, "y1": 22, "x2": 870, "y2": 22}, {"t_": "desks", "x": 800, "y": 268, "n": 1, "w": 44, "h": 8, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 900, "y": 88, "w": 92, "h": 124, "s": "control", "label": "Паспорт"}, {"t_": "desks", "x": 912, "y": 108, "n": 4, "w": 14, "h": 14, "gap": 10, "d": "v", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 8, "w": 105, "h": 262, "s": "control", "label": "Досмотр"}, {"t_": "desks", "x": 1022, "y": 28, "n": 4, "w": 8, "h": 26, "gap": 12, "d": "h", "color": "#8A5A00"}, {"t_": "desks", "x": 1022, "y": 256, "n": 1, "w": 56, "h": 10, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1110, "y": -8, "w": 210, "h": 286, "s": "air", "label": "Чистая зона"}, {"t_": "text", "x": 1215, "y": 250, "text": "↑ в зону вылета", "anchor": "middle", "bold": true}], "3": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 230, "h": 120, "s": "lounge", "label": "Бизнес-зал"}, {"t_": "seats", "x": 80, "y": 50, "cols": 15, "rows": 5}, {"t_": "zone", "x": 60, "y": 150, "w": 230, "h": 120, "s": "service", "label": "Детская комната"}, {"t_": "zone", "x": 310, "y": 8, "w": 230, "h": 262, "s": "shop", "label": "Duty Free"}, {"t_": "desks", "x": 335, "y": 50, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 102, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 154, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 206, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "zone", "x": 560, "y": -8, "w": 760, "h": 286, "s": "air", "label": "Зона вылета"}, {"t_": "zone", "x": 732, "y": 116, "w": 96, "h": 68, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 742, "y": 140, "cols": 6, "rows": 3}, {"t_": "zone", "x": 1125, "y": 30, "w": 185, "h": 160, "s": "core", "label": null}, {"t_": "zone", "x": 1070, "y": 228, "w": 80, "h": 46, "s": "service", "label": null}, {"t_": "zone", "x": 942, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 942, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 256, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 256, "cols": 4, "rows": 1}]}, "S": {"1": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 400, "h": 200, "s": "platform", "label": "Аэроэкспресс – платформа"}, {"t_": "track", "x1": 50, "x2": 470, "y": 250}, {"t_": "train", "x": 90, "y": 232, "w": 320, "h": 30, "label": "", "color": "#D92D20"}, {"t_": "zone", "x": 480, "y": 8, "w": 400, "h": 200, "s": "land", "label": "Переходная зона"}, {"t_": "zone", "x": 780, "y": 30, "w": 90, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 480, "y": 226, "w": 150, "h": 50, "s": "corridor", "label": "← в терминал D"}, {"t_": "zone", "x": 650, "y": 226, "w": 120, "h": 50, "s": "corridor", "label": "в терминал E →"}, {"t_": "zone", "x": 895, "y": 8, "w": 415, "h": 262, "s": "service", "label": "Зал ожидания · кассы Аэроэкспресса"}, {"t_": "seats", "x": 930, "y": 70, "cols": 20, "rows": 6}, {"t_": "desks", "x": 930, "y": 220, "n": 8, "w": 22, "h": 12, "gap": 14, "d": "h", "color": "#98A2B3"}], "0": [{"t_": "zone", "x": 40, "y": -8, "w": 700, "h": 286, "s": "tech", "label": "Технические помещения"}, {"t_": "zone", "x": 760, "y": 30, "w": 560, "h": 175, "s": "platform", "label": "Платформа межтерминального поезда"}, {"t_": "track", "x1": 760, "x2": 1320, "y": 262}, {"t_": "train", "x": 900, "y": 244, "w": 290, "h": 30, "label": "Поезд → B, C", "color": "#0B1F4B"}, {"t_": "text", "x": 1310, "y": 222, "text": "← тоннель ~2 км к северному комплексу (B, C)", "anchor": "end", "bold": true}]}, "E": {"1": [{"t_": "zone", "x": -16, "y": -8, "w": 52, "h": 286, "s": "outside", "label": null}, {"t_": "icon", "x": 10, "y": 40, "kind": "taxi"}, {"t_": "icon", "x": 10, "y": 230, "kind": "P"}, {"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 130, "y": 8, "w": 300, "h": 262, "s": "land", "label": "Зал прилета и встречающих"}, {"t_": "zone", "x": 160, "y": 108, "w": 100, "h": 66, "s": "service", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 745, "y": 8, "w": 230, "h": 105, "s": "bag", "label": "Выдача багажа"}, {"t_": "belt", "x": 770, "y": 40, "w": 80, "h": 52}, {"t_": "belt", "x": 870, "y": 40, "w": 80, "h": 52}, {"t_": "zone", "x": 745, "y": 175, "w": 110, "h": 95, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 760, "y": 205, "cols": 7, "rows": 4}, {"t_": "zone", "x": 865, "y": 175, "w": 110, "h": 95, "s": "shop", "label": "Аптека"}, {"t_": "zone", "x": 985, "y": 118, "w": 335, "h": 44, "s": "corridor", "label": "Галерея в терминал F  →"}, {"t_": "zone", "x": 1000, "y": 8, "w": 310, "h": 100, "s": "shop", "label": "Кассы авиакомпаний"}, {"t_": "desks", "x": 1030, "y": 60, "n": 8, "w": 20, "h": 12, "gap": 12, "d": "h", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 172, "w": 310, "h": 98, "s": "service", "label": "Камера хранения · зал ожидания"}, {"t_": "seats", "x": 1030, "y": 210, "cols": 18, "rows": 4}, {"t_": "zone", "x": -16, "y": 236, "w": 130, "h": 40, "s": "corridor", "label": "← из транспортного узла"}], "2": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 370, "h": 112, "s": "food", "label": "Фуд-корт"}, {"t_": "seats", "x": 85, "y": 45, "cols": 26, "rows": 5}, {"t_": "zone", "x": 60, "y": 168, "w": 370, "h": 102, "s": "shop", "label": "Магазины · кассы · банкоматы"}, {"t_": "zone", "x": 80, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 148, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 216, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 284, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 352, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 660, "y": 8, "w": 220, "h": 262, "s": "land", "label": "Зал регистрации"}, {"t_": "desks", "x": 760, "y": 26, "n": 6, "w": 12, "h": 12, "gap": 6, "d": "h", "color": "#98A2B3"}, {"t_": "line", "x1": 752, "y1": 22, "x2": 870, "y2": 22}, {"t_": "desks", "x": 800, "y": 268, "n": 1, "w": 44, "h": 8, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 900, "y": 88, "w": 92, "h": 124, "s": "control", "label": "Паспорт"}, {"t_": "desks", "x": 912, "y": 108, "n": 4, "w": 14, "h": 14, "gap": 10, "d": "v", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 8, "w": 105, "h": 262, "s": "control", "label": "Досмотр"}, {"t_": "desks", "x": 1022, "y": 28, "n": 4, "w": 8, "h": 26, "gap": 12, "d": "h", "color": "#8A5A00"}, {"t_": "desks", "x": 1022, "y": 256, "n": 1, "w": 56, "h": 10, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1110, "y": -8, "w": 210, "h": 286, "s": "air", "label": "Чистая зона"}, {"t_": "text", "x": 1215, "y": 250, "text": "↑ в зону вылета", "anchor": "middle", "bold": true}], "3": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 230, "h": 120, "s": "lounge", "label": "Бизнес-зал"}, {"t_": "seats", "x": 80, "y": 50, "cols": 15, "rows": 5}, {"t_": "zone", "x": 60, "y": 150, "w": 230, "h": 120, "s": "service", "label": "Детская комната"}, {"t_": "zone", "x": 310, "y": 8, "w": 230, "h": 262, "s": "shop", "label": "Duty Free"}, {"t_": "desks", "x": 335, "y": 50, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 102, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 154, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 206, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "zone", "x": 560, "y": -8, "w": 760, "h": 286, "s": "air", "label": "Зона вылета"}, {"t_": "zone", "x": 732, "y": 116, "w": 96, "h": 68, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 742, "y": 140, "cols": 6, "rows": 3}, {"t_": "zone", "x": 1125, "y": 30, "w": 185, "h": 160, "s": "core", "label": null}, {"t_": "zone", "x": 1070, "y": 228, "w": 80, "h": 46, "s": "service", "label": null}, {"t_": "zone", "x": 942, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 942, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 256, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 256, "cols": 4, "rows": 1}]}, "F": {"1": [{"t_": "zone", "x": -16, "y": -8, "w": 52, "h": 286, "s": "outside", "label": null}, {"t_": "icon", "x": 10, "y": 40, "kind": "taxi"}, {"t_": "icon", "x": 10, "y": 230, "kind": "P"}, {"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 130, "y": 8, "w": 300, "h": 262, "s": "land", "label": "Зал прилета и встречающих"}, {"t_": "zone", "x": 160, "y": 108, "w": 100, "h": 66, "s": "service", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 745, "y": 8, "w": 230, "h": 105, "s": "bag", "label": "Выдача багажа"}, {"t_": "belt", "x": 770, "y": 40, "w": 80, "h": 52}, {"t_": "belt", "x": 870, "y": 40, "w": 80, "h": 52}, {"t_": "zone", "x": 745, "y": 175, "w": 110, "h": 95, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 760, "y": 205, "cols": 7, "rows": 4}, {"t_": "zone", "x": 865, "y": 175, "w": 110, "h": 95, "s": "shop", "label": "Аптека"}, {"t_": "zone", "x": 1000, "y": 8, "w": 310, "h": 262, "s": "land", "label": "Зал ожидания"}, {"t_": "seats", "x": 1030, "y": 60, "cols": 20, "rows": 8}, {"t_": "zone", "x": -16, "y": 236, "w": 130, "h": 40, "s": "corridor", "label": "← из терминала E"}], "2": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 370, "h": 112, "s": "food", "label": "Фуд-корт"}, {"t_": "seats", "x": 85, "y": 45, "cols": 26, "rows": 5}, {"t_": "zone", "x": 60, "y": 168, "w": 370, "h": 102, "s": "shop", "label": "Магазины · кассы · банкоматы"}, {"t_": "zone", "x": 80, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 148, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 216, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 284, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 352, "y": 200, "w": 58, "h": 56, "s": "shop", "label": null}, {"t_": "zone", "x": 445, "y": 30, "w": 190, "h": 214, "s": "core", "label": null}, {"t_": "zone", "x": 660, "y": 8, "w": 220, "h": 262, "s": "land", "label": "Зал регистрации"}, {"t_": "desks", "x": 760, "y": 26, "n": 6, "w": 12, "h": 12, "gap": 6, "d": "h", "color": "#98A2B3"}, {"t_": "line", "x1": 752, "y1": 22, "x2": 870, "y2": 22}, {"t_": "desks", "x": 800, "y": 268, "n": 1, "w": 44, "h": 8, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 900, "y": 88, "w": 92, "h": 124, "s": "control", "label": "Паспорт"}, {"t_": "desks", "x": 912, "y": 108, "n": 4, "w": 14, "h": 14, "gap": 10, "d": "v", "color": "#98A2B3"}, {"t_": "zone", "x": 1000, "y": 8, "w": 105, "h": 262, "s": "control", "label": "Досмотр"}, {"t_": "desks", "x": 1022, "y": 28, "n": 4, "w": 8, "h": 26, "gap": 12, "d": "h", "color": "#8A5A00"}, {"t_": "desks", "x": 1022, "y": 256, "n": 1, "w": 56, "h": 10, "gap": 6, "d": "h", "color": "#1A56DB"}, {"t_": "zone", "x": 1110, "y": -8, "w": 210, "h": 286, "s": "air", "label": "Чистая зона"}, {"t_": "text", "x": 1215, "y": 250, "text": "↑ в зону вылета", "anchor": "middle", "bold": true}], "3": [{"t_": "zone", "x": 40, "y": -8, "w": 1280, "h": 286, "s": "building", "label": null}, {"t_": "zone", "x": 60, "y": 8, "w": 230, "h": 120, "s": "lounge", "label": "Бизнес-зал"}, {"t_": "seats", "x": 80, "y": 50, "cols": 15, "rows": 5}, {"t_": "zone", "x": 60, "y": 150, "w": 230, "h": 120, "s": "service", "label": "Детская комната"}, {"t_": "zone", "x": 310, "y": 8, "w": 230, "h": 262, "s": "shop", "label": "Duty Free"}, {"t_": "desks", "x": 335, "y": 50, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 102, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 154, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "desks", "x": 335, "y": 206, "n": 9, "w": 16, "h": 8, "gap": 6, "d": "h", "color": "#B4A2E0"}, {"t_": "zone", "x": 560, "y": -8, "w": 760, "h": 286, "s": "air", "label": "Зона вылета"}, {"t_": "zone", "x": 732, "y": 116, "w": 96, "h": 68, "s": "food", "label": "Кафе"}, {"t_": "seats", "x": 742, "y": 140, "cols": 6, "rows": 3}, {"t_": "zone", "x": 1125, "y": 30, "w": 185, "h": 160, "s": "core", "label": null}, {"t_": "zone", "x": 1070, "y": 228, "w": 80, "h": 46, "s": "service", "label": null}, {"t_": "zone", "x": 942, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 942, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 950, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 1008, "y": 256, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 14, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 22, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 22, "cols": 4, "rows": 1}, {"t_": "zone", "x": 632, "y": 226, "w": 116, "h": 52, "s": "lounge", "label": null}, {"t_": "seats", "x": 640, "y": 256, "cols": 9, "rows": 1}, {"t_": "seats", "x": 698, "y": 256, "cols": 4, "rows": 1}]}}, "ZONE_STYLE": {"outside": ["#DDE2EA", "#C3CCDA", "#475467"], "building": ["#FFFFFF", "#AAB4C3", "#475467"], "land": ["#F8FAFC", "#D5DCE8", "#475467"], "air": ["#EDF3FF", "#BFD2FB", "#1A4FB8"], "control": ["#FFF5E1", "#F2CF8A", "#8A5A00"], "shop": ["#F3EEFF", "#D6C8F5", "#5B3FA0"], "food": ["#FFEFE8", "#F6C6B3", "#A3401A"], "service": ["#E8F7F0", "#A7DCC4", "#05603A"], "platform": ["#ECEFF3", "#B8C2D0", "#344054"], "lounge": ["#FFF9E3", "#EFD98B", "#7A5A00"], "corridor": ["#E8EEF7", "#B8C7DE", "#1A4FB8"], "core": ["#F2EEF8", "#D8CCEA", "#5B3FA0"], "bag": ["#F2F4F7", "#C9D0DB", "#475467"], "tech": ["#EEF0F3", "#D5DCE8", "#98A2B3"]}, "ICON_STYLE": {"help": ["#1A56DB", "♿"], "wc": ["#0E9384", "WC"], "lift": ["#7A2E9E", "⇅"], "esc": ["#F79009", "⇗"], "stairs": ["#D92D20", "≡"], "rail": ["#D92D20", "А"], "train": ["#0B1F4B", "Ⓜ"], "entry": ["#0B1F4B", "⇨"], "P": ["#1A56DB", "P"], "taxi": ["#E0A800", "T"], "info": ["#1A56DB", "i"], "cafe": ["#A3401A", "☕"], "bag": ["#475467", "▣"]}, "ICONS": {"B_ent": "entry", "B_help": "help", "B_wc1": "wc", "B_hall1": null, "B_esc1": "esc", "B_st1": "stairs", "B_lift1": "lift", "B_esc2": "esc", "B_st2": "stairs", "B_lift2": "lift", "B_hall2": null, "B_chk": null, "B_chkm": null, "B_sec": null, "B_secm": null, "B_air": null, "B_pst": null, "B_ptr": null, "B_far": null, "B03": null, "B07": null, "B14": null, "B18": null, "C_ent": "entry", "C_help": "help", "C_wc1": "wc", "C_hall1": null, "C_esc1": "esc", "C_st1": "stairs", "C_lift1": "lift", "C_esc2": "esc", "C_st2": "stairs", "C_lift2": "lift", "C_hall2": null, "C_chk": null, "C_chkm": null, "C_sec": null, "C_secm": null, "C_pas": null, "C_aesc2": "esc", "C_alift2": "lift", "C_aesc3": "esc", "C_alift3": "lift", "C_air": null, "C_wc3": "wc", "C_pst": null, "C_ptr": null, "C_far": null, "C31": null, "C35": null, "C42": null, "C47": null, "D_ent": "entry", "D_help": "help", "D_wc1": "wc", "D_hall1": null, "D_esc1": "esc", "D_st1": "stairs", "D_lift1": "lift", "D_esc2": "esc", "D_st2": "stairs", "D_lift2": "lift", "D_hall2": null, "D_chk": null, "D_chkm": null, "D_sec": null, "D_secm": null, "D_pas": null, "D_aesc2": "esc", "D_alift2": "lift", "D_aesc3": "esc", "D_alift3": "lift", "D_air": null, "D_wc3": "wc", "D_pst": null, "D_ptr": null, "D_far": null, "D04": null, "D09": null, "D16": null, "D22": null, "E_ent": "entry", "E_help": "help", "E_wc1": "wc", "E_hall1": null, "E_esc1": "esc", "E_st1": "stairs", "E_lift1": "lift", "E_esc2": "esc", "E_st2": "stairs", "E_lift2": "lift", "E_hall2": null, "E_chk": null, "E_chkm": null, "E_sec": null, "E_secm": null, "E_pas": null, "E_aesc2": "esc", "E_alift2": "lift", "E_aesc3": "esc", "E_alift3": "lift", "E_air": null, "E_wc3": "wc", "E_pst": null, "E_ptr": null, "E_far": null, "E31": null, "E33": null, "E40": null, "E44": null, "F_ent": "entry", "F_help": "help", "F_wc1": "wc", "F_hall1": null, "F_esc1": "esc", "F_st1": "stairs", "F_lift1": "lift", "F_esc2": "esc", "F_st2": "stairs", "F_lift2": "lift", "F_hall2": null, "F_chk": null, "F_chkm": null, "F_sec": null, "F_secm": null, "F_pas": null, "F_aesc2": "esc", "F_alift2": "lift", "F_aesc3": "esc", "F_alift3": "lift", "F_air": null, "F_wc3": "wc", "F_pst": null, "F_ptr": null, "F_far": null, "F51": null, "F54": null, "F60": null, "F63": null, "aex_N": "rail", "B_apmd": "esc", "B_galC": null, "B_lift0": "lift", "B_apme0": "esc", "apm_N": "train", "C_galB": null, "aex_S": "rail", "S_hub": null, "S_lift1": "lift", "S_esc1": "esc", "S_lift0": "lift", "S_esc0": "esc", "apm_S": "train", "D_galS": null, "E_galS": null, "E_galF": null, "F_galE": null}};
+
+</script>
+<script>
+/* Демо-сайт «Доступный аэропорт»: навигатор по терминалам Шереметьево.
+   Маршрут считается прямо в браузере по той же схеме, что и в приложении на Python. */
+(function () {
+  "use strict";
+  var D = window.SVO, N = D.NODES;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+
+  /* ---------------- доступность страницы ---------------- */
+  function pref(key, val) {
+    try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch (e) { return null; }
+  }
+  // крупный шрифт – на <html> (от него считаются все размеры в rem), контраст – на <body>
+  [["fontBtn", "large", document.documentElement], ["contrastBtn", "contrast", document.body]].forEach(function (p) {
+    var btn = $(p[0]), cls = p[1], el = p[2];
+    if (pref("svo-" + cls) === "1") el.classList.add(cls);
+    btn.setAttribute("aria-pressed", el.classList.contains(cls));
+    btn.addEventListener("click", function () {
+      var on = el.classList.toggle(cls);
+      btn.setAttribute("aria-pressed", on);
+      pref("svo-" + cls, on ? "1" : "0");
+      if (cls === "contrast" && window.SVO_RENDER) window.SVO_RENDER();   // перерисовать планы в новых цветах
+    });
+  });
+
+  /* ---------------- вкладки категорий ---------------- */
+  var catTabs = Array.prototype.slice.call(document.querySelectorAll('#who [role="tab"]'));
+  function selectTab(tab, focus) {
+    catTabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  catTabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(t); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight") selectTab(catTabs[(i + 1) % catTabs.length], true);
+      if (e.key === "ArrowLeft") selectTab(catTabs[(i - 1 + catTabs.length) % catTabs.length], true);
+    });
+  });
+
+  /* ---------------- маршрутизация (как в ovz_desktop.py) ---------------- */
+  var ADJ = {};
+  Object.keys(N).forEach(function (k) { ADJ[k] = []; });
+  D.EDGES.forEach(function (e) { ADJ[e[0]].push([e[1], e[2], e[3]]); ADJ[e[1]].push([e[0], e[2], e[3]]); });
+
+  function dijkstra(src, targets, cat) {
+    var c = cat ? D.CATS[cat] : {}, rules = c.rules || {}, pen = c.chk_penalty || 0;
+    var dist = {}, prev = {}, done = {};
+    dist[src] = 0;
+    for (;;) {
+      var u = null, best = Infinity;
+      for (var k in dist) {
+        if (done[k]) continue;
+        if (dist[k] < best || (dist[k] === best && k < u)) { best = dist[k]; u = k; }
+      }
+      if (u === null) return null;
+      if (targets.indexOf(u) >= 0) {
+        var path = [u], legs = [];
+        while (prev[u]) { legs.unshift([prev[u][0], u, prev[u][1], prev[u][2]]); u = prev[u][0]; path.unshift(u); }
+        return { path: path, legs: legs };
+      }
+      done[u] = true;
+      ADJ[u].forEach(function (e) {
+        var f = (e[1] in rules) ? rules[e[1]] : 1;
+        if (f === null) return;
+        var v = N[e[0]], p = (v.stage === "checkin" && !v.mgn) ? pen : 0;
+        var nd = best + e[2] * f + p;
+        if (dist[e[0]] === undefined || nd < dist[e[0]]) { dist[e[0]] = nd; prev[e[0]] = [u, e[1], e[2]]; }
+      });
+    }
+  }
+  function roundHalfEven(x) {
+    var r = Math.round(x);
+    return (Math.abs(x % 1) === 0.5 && r % 2 !== 0) ? r - 1 : r;
+  }
+  function finish(path, legs, stops, cat, dest) {
+    var walk = 0, train = false, extra = 0, terms = [];
+    legs.forEach(function (l) {
+      if (l[2] === "train") train = true; else walk += l[3];
+      if (l[2] in D.VERTICAL_TIME) extra += D.VERTICAL_TIME[l[2]];
+    });
+    path.forEach(function (n) { if (terms[terms.length - 1] !== N[n].t) terms.push(N[n].t); });
+    var sec = walk / D.CATS[cat].speed + extra + (train ? D.TRAIN_SEC : 0);
+    return { path: path, legs: legs, stops: stops, meters: walk, train: train, terms: terms, dest: dest,
+             minutes: legs.length ? Math.max(1, roundHalfEven(sec / 60)) : 0 };
+  }
+  function planRoute(loc, passed, gate, cat) {
+    var T = N[gate].t, stages = ["checkin"].concat(N[gate].intl ? ["passport"] : [], ["security"]);
+    var rem = stages.filter(function (s) { return passed.indexOf(s) < 0; });
+    var goals = rem.map(function (s) {
+      return Object.keys(N).filter(function (n) { return N[n].stage === s && N[n].t === T; });
+    });
+    goals.push([gate]);
+    var path = [loc], legs = [], stops = {}, cur = loc;
+    for (var i = 0; i < goals.length; i++) {
+      var label = i < rem.length ? rem[i] : "gate";
+      if (goals[i].indexOf(cur) >= 0) { stops[cur] = label; continue; }
+      var r = dijkstra(cur, goals[i], cat);
+      if (!r) return null;
+      path = path.concat(r.path.slice(1)); legs = legs.concat(r.legs);
+      cur = r.path[r.path.length - 1]; stops[cur] = label;
+    }
+    return finish(path, legs, stops, cat, gate);
+  }
+  function planToPlace(loc, place, cat) {
+    var r = dijkstra(loc, D.PLACES[place].nodes, cat);
+    if (!r) return null;
+    var st = {}; st[r.path[r.path.length - 1]] = "place";
+    return finish(r.path, r.legs, st, cat, r.path[r.path.length - 1]);
+  }
+  function floorName(f) { return f === 0 ? "−1 этаж" : f + " этаж"; }
+  function turn(v1, v2) {
+    var cross = v1[0] * v2[1] - v1[1] * v2[0], dot = v1[0] * v2[0] + v1[1] * v2[1];
+    var ang = Math.atan2(cross === 0 ? 0 : cross, dot === 0 ? 0 : dot) * 180 / Math.PI;
+    if (Math.abs(ang) < 35) return "straight";
+    if (Math.abs(ang) > 150) return "back";
+    return ang > 0 ? "right" : "left";
+  }
+  function instructions(route, cat) {
+    var steps = [], prev = null, simple = cat === "cognitive", legs = route.legs, merged = null, mergedLen = 0;
+    for (var i = 0; i < legs.length; i++) {
+      var a = legs[i][0], b = legs[i][1], t = legs[i][2], l = legs[i][3];
+      var na = N[a], nb = N[b], text;
+      if ((t in D.VERTICAL_TIME) && i + 1 < legs.length) {
+        var n2 = legs[i + 1];
+        if (n2[2] === t && (N[n2[1]].f - N[n2[0]].f) * (nb.f - na.f) > 0) continue;
+      }
+      if ((t === "travelator" || t === "stairs") && na.f === nb.f && i + 1 < legs.length && legs[i + 1][2] === t && !(b in route.stops)) {
+        merged = merged || a; mergedLen += l; continue;
+      }
+      if (merged) { a = merged; l = l + mergedLen; na = N[a]; merged = null; mergedLen = 0; }
+      if (t === "train") {
+        text = "Сядьте в межтерминальный поезд до " + D.TRAIN_TO[b] + ". Поезд бесплатный, ходит каждые несколько минут, " +
+               "вход в вагон без ступенек, в пути около 4 минут.";
+        prev = null;
+      } else if (t === "gallery") {
+        text = "Перейдите по крытой галерее " + D.TERM_IN[nb.t] + " (≈" + l + " м).";
+        prev = null;
+      } else if (na.f !== nb.f) {
+        var verb = nb.f > na.f ? "Поднимитесь" : "Спуститесь";
+        var how = { elevator: "на лифте", escalator: "на эскалаторе", stairs: "по лестнице" }[t];
+        text = verb + " " + how + " на " + floorName(nb.f) + ".";
+        if (t === "elevator" && cat === "blind") text += " Кнопки продублированы шрифтом Брайля, лифт объявляет этаж.";
+        prev = null;
+      } else {
+        var vec = [nb.x - na.x, nb.y - na.y], tr = prev ? turn(prev, vec) : null;
+        if (simple) {
+          var start = { "null": "Идите", straight: "Идите прямо", left: "Поверните налево. Идите", right: "Поверните направо. Идите", back: "Развернитесь. Идите" }[String(tr)];
+          text = start + " до места «" + nb.short + "».";
+        } else {
+          var hw = { walk: "пройдите", narrow: "пройдите через узкий проход", ramp: "пройдите по пандусу",
+                     stairs: "пройдите по лестничному переходу", travelator: "проедьте по траволатору (движущейся дорожке)" }[t];
+          var pre = { "null": "", straight: "Продолжайте прямо: ", left: "Поверните налево и ", right: "Поверните направо и ", back: "Развернитесь и " }[String(tr)];
+          text = pre + hw + " ≈" + l + " м до точки «" + nb.name + "».";
+          text = text.charAt(0).toUpperCase() + text.slice(1);
+        }
+        prev = vec;
+      }
+      if (cat === "blind" || cat === "cognitive") text += " Ориентир: " + nb.landmark + ".";
+      steps.push({ kind: "move", node: b, text: text });
+      if (b in route.stops) steps.push({ kind: "action", node: b,
+        text: D.STOP_TEXT[route.stops[b]].replace("{gate}", b).replace("{place}", nb.name) });
+    }
+    return steps;
+  }
+
+  /* ---------------- обзорная схема ---------------- */
+  function overviewSVG(route, current, destT, clickable) {
+    var O = D.OVERVIEW, o = ['<svg viewBox="0 0 1100 410" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">'];
+    o.push('<rect x="0" y="0" width="1100" height="410" rx="18" fill="var(--map-bg)"/>');
+    o.push('<text x="40" y="36" font-size="13" font-weight="800" letter-spacing="1.5" fill="var(--muted)">СЕВЕРНЫЙ КОМПЛЕКС</text>');
+    o.push('<text x="40" y="392" font-size="13" font-weight="800" letter-spacing="1.5" fill="var(--muted)">ЮЖНЫЙ КОМПЛЕКС</text>');
+    var bx = (O.B[0] + O.B[2]) / 2 + 60, sx = (O.S[0] + O.S[2]) / 2;
+    o.push('<line x1="' + bx + '" y1="165" x2="' + sx + '" y2="262" stroke="var(--map-text)" stroke-width="6" stroke-dasharray="10 6"/>');
+    o.push('<text x="' + ((bx + sx) / 2 + 16) + '" y="218" font-size="14" fill="var(--map-text)">межтерминальный поезд · ~2 км · ~4 мин</text>');
+    [["B", "C", 112], ["D", "S", 302], ["S", "E", 302], ["E", "F", 302]].forEach(function (g) {
+      o.push('<line x1="' + O[g[0]][2] + '" y1="' + g[2] + '" x2="' + O[g[1]][0] + '" y2="' + g[2] + '" stroke="var(--map-line)" stroke-width="8"/>');
+    });
+    D.TERM_ORDER.forEach(function (t) {
+      var b = O[t], tm = D.TERMINALS[t], on = route && route.terms.indexOf(t) >= 0;
+      o.push('<g' + (clickable ? ' class="ov-term" data-t="' + t + '" style="cursor:pointer"' : '') + '>');
+      o.push('<rect x="' + b[0] + '" y="' + b[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) + '" rx="14" fill="' +
+             (tm.open ? "var(--surface)" : "var(--closed)") + '" stroke="' + (on ? "var(--primary)" : "var(--map-line)") +
+             '" stroke-width="' + (on ? 3.5 : 1.5) + '"/>');
+      if (t === "S") {
+        o.push('<text x="' + (b[0] + b[2]) / 2 + '" y="' + (b[1] + 28) + '" text-anchor="middle" font-size="14" font-weight="700" fill="var(--map-text)">Аэроэкспресс</text>');
+        o.push('<text x="' + (b[0] + b[2]) / 2 + '" y="' + (b[1] + 48) + '" text-anchor="middle" font-size="13" fill="var(--muted)">и поезд</text>');
+      } else {
+        o.push('<rect x="' + (b[0] + 14) + '" y="' + (b[1] + 14) + '" width="40" height="40" rx="9" fill="' + (tm.open ? "#FFD200" : "#98A2B3") + '"/>');
+        o.push('<text x="' + (b[0] + 34) + '" y="' + (b[1] + 42) + '" text-anchor="middle" font-size="22" font-weight="800" fill="#111">' + t + '</text>');
+        o.push('<text x="' + (b[0] + 64) + '" y="' + (b[1] + 30) + '" font-size="15" font-weight="700" fill="var(--ink)">' + esc(tm.name) + '</text>');
+        o.push('<text x="' + (b[0] + 64) + '" y="' + (b[1] + 50) + '" font-size="13" fill="' + (tm.open ? "var(--muted)" : "var(--danger)") + '">' +
+               esc(tm.short) + '</text>');
+      }
+      o.push("</g>");
+    });
+    if (route && route.terms.length > 1) {
+      var pts = [], pv = null;
+      route.terms.forEach(function (t) {
+        var b = O[t], pt = [(b[0] + b[2]) / 2, b[3] - 20];
+        if (pv && ((pv === "B" && t === "S") || (pv === "S" && t === "B")))
+          pts = pts.concat(t === "S" ? [[bx, 165], [sx, 262]] : [[sx, 262], [bx, 165]]);
+        pts.push(pt); pv = t;
+      });
+      o.push('<defs><marker id="oa" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1A56DB"/></marker></defs>');
+      o.push('<polyline points="' + pts.map(function (p) { return p.join(","); }).join(" ") +
+             '" fill="none" stroke="#1A56DB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#oa)"/>');
+    }
+    if (current) { var c = O[N[current].t]; o.push('<circle cx="' + (c[0] + c[2]) / 2 + '" cy="' + (c[3] - 20) + '" r="10" fill="#D92D20" stroke="#fff" stroke-width="3"/>'); }
+    if (destT) { var d = O[destT]; o.push('<circle cx="' + (d[0] + d[2]) / 2 + '" cy="' + (d[3] - 20) + '" r="15" fill="none" stroke="#079455" stroke-width="4"/>'); }
+    o.push("</svg>");
+    return o.join("");
+  }
+
+  /* ---------------- план терминала (поэтажный, с объектами) ---------------- */
+  function rr(x, y, w, h, r, fill, stroke, sw, extra) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + r + '" fill="' + fill +
+           '" stroke="' + stroke + '" stroke-width="' + (sw || 1) + '"' + (extra || "") + "/>";
+  }
+  function iconSVG(x, y, kind) {
+    var st = D.ICON_STYLE[kind], h = 24, sym = st[1];
+    return rr(x - h / 2, y - h / 2, h, h, 6, st[0], "#fff", 1.5) +
+      '<text x="' + x + '" y="' + (y + (sym.length > 1 ? 4 : 5)) + '" text-anchor="middle" font-size="' + (sym.length > 1 ? 10 : 14) +
+      '" font-weight="800" fill="' + (kind === "taxi" ? "#111" : "#fff") + '">' + esc(sym) + "</text>";
+  }
+  function planSVG(t, path, current, dest) {
+    var hc = document.body.classList.contains("contrast");
+    var floors = Object.keys(D.TERMINALS[t].floors).map(Number).sort(function (a, b) { return b - a; });
+    var band = 330, top = {}, o = [];
+    floors.forEach(function (f, i) { top[f] = i * band; });
+    function P(x, y, f) { return [x + 20, y + top[f] + 44]; }
+    function xy(k) { var n = N[k]; return P(n.x, n.y, n.f); }
+    o.push('<svg viewBox="0 0 1360 ' + floors.length * band + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">');
+    o.push('<defs><marker id="pa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1A56DB"/></marker>' +
+           '<pattern id="hatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="14" stroke="#DDE2EA" stroke-width="2"/></pattern></defs>');
+    floors.forEach(function (f) {
+      o.push(rr(2, top[f] + 4, 1356, band - 10, 16, "var(--map-bg)", "var(--map-line)"));
+      o.push('<text x="22" y="' + (top[f] + 27) + '" font-size="16" font-weight="800" fill="var(--muted)">' + esc(D.TERMINALS[t].floors[f]) + "</text>");
+      ((D.DECOR[t] || {})[f] || []).forEach(function (it) {
+        var p, q, i, r, c;
+        switch (it.t_) {
+          case "zone":
+            var st = hc ? ["#000", "#FFE600", "#FFF"] : D.ZONE_STYLE[it.s];
+            p = P(it.x, it.y, f);
+            o.push(rr(p[0], p[1], it.w, it.h, 10, st[0], st[1], it.s === "building" ? 2 : 1));
+            if (it.s === "tech" && !hc) o.push(rr(p[0], p[1], it.w, it.h, 10, "url(#hatch)", "none", 0));
+            if (it.label) o.push('<text x="' + (p[0] + 9) + '" y="' + (p[1] + 18) + '" font-size="13.5" font-weight="700" fill="' + st[2] + '">' + esc(it.label) + "</text>");
+            break;
+          case "desks":
+            for (i = 0; i < it.n; i++) {
+              p = P(it.x + (it.d === "h" ? i * (it.w + it.gap) : 0), it.y + (it.d === "v" ? i * (it.h + it.gap) : 0), f);
+              o.push('<rect x="' + p[0] + '" y="' + p[1] + '" width="' + it.w + '" height="' + it.h + '" rx="2" fill="' + (hc ? "#FFE600" : it.color) + '"/>');
+            }
+            break;
+          case "seats":
+            for (r = 0; r < it.rows; r++) for (c = 0; c < it.cols; c++) {
+              p = P(it.x + c * 12, it.y + r * 12, f);
+              o.push('<rect x="' + p[0] + '" y="' + p[1] + '" width="8" height="8" rx="2" fill="' + (hc ? "#666" : "#C3CCDA") + '"/>');
+            }
+            break;
+          case "belt":
+            p = P(it.x, it.y, f);
+            o.push(rr(p[0], p[1], it.w, it.h, it.h / 2, "#98A2B3", "#667085", 2));
+            o.push(rr(p[0] + 9, p[1] + 9, it.w - 18, it.h - 18, it.h / 2 - 9, hc ? "#000" : "#F2F4F7", "none", 0));
+            break;
+          case "line":
+            p = P(it.x1, it.y1, f); q = P(it.x2, it.y2, f);
+            o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke="#98A2B3" stroke-width="3"/>');
+            break;
+          case "track":
+            [-6, 6].forEach(function (dy) {
+              p = P(it.x1, it.y + dy, f); q = P(it.x2, it.y + dy, f);
+              o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + q[0] + '" y2="' + q[1] + '" stroke="' + (hc ? "#fff" : "#667085") + '" stroke-width="2"/>');
+            });
+            for (var xx = it.x1; xx < it.x2; xx += 16) {
+              p = P(xx, it.y - 9, f);
+              o.push('<line x1="' + p[0] + '" y1="' + p[1] + '" x2="' + p[0] + '" y2="' + (p[1] + 18) + '" stroke="' + (hc ? "#888" : "#B8C2D0") + '"/>');
+            }
+            break;
+          case "train":
+            var cw = it.w / 3;
+            for (i = 0; i < 3; i++) {
+              p = P(it.x + i * cw + 3, it.y, f);
+              o.push(rr(p[0], p[1], cw - 6, it.h, 8, it.color, "none", 0));
+              for (var wx = 0; wx < 4; wx++)
+                o.push('<rect x="' + (p[0] + 11 + wx * (cw - 20) / 4) + '" y="' + (p[1] + 7) + '" width="' + ((cw - 40) / 4) + '" height="9" rx="2" fill="#BFD2FB"/>');
+            }
+            if (it.label) { p = P(it.x + it.w + 12, it.y + it.h / 2 + 5, f);
+              o.push('<text x="' + p[0] + '" y="' + p[1] + '" font-size="13.5" font-weight="700" fill="var(--ink)">' + esc(it.label) + "</text>"); }
+            break;
+          case "icon":
+            p = P(it.x, it.y, f); o.push(iconSVG(p[0], p[1], it.kind));
+            break;
+          case "text":
+            p = P(it.x, it.y, f);
+            o.push('<text x="' + p[0] + '" y="' + (p[1] + 5) + '" text-anchor="' + it.anchor + '" font-size="13.5" font-weight="' + (it.bold ? 700 : 400) +
+                   '" fill="var(--ink)">' + esc(it.text) + "</text>");
+            break;
+        }
+      });
+    });
+    var mine = {};
+    Object.keys(N).forEach(function (k) { if (N[k].t === t) mine[k] = 1; });
+    D.EDGES.forEach(function (e) {
+      if (!mine[e[0]] || !mine[e[1]]) return;
+      var p1 = xy(e[0]), p2 = xy(e[1]), st = D.EDGE_STYLE[e[2]], vert = N[e[0]].f !== N[e[1]].f;
+      if (e[2] === "walk")
+        o.push('<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + (hc ? "#fff" : "#B8C2D0") + '" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/>');
+      else
+        o.push('<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + st.color + '" stroke-width="' +
+               (vert ? 2.5 : 5) + '" stroke-dasharray="' + st.dash + '" stroke-linecap="round"/>');
+    });
+    for (var i = 0; i + 1 < path.length; i++) {
+      if (!mine[path[i]] || !mine[path[i + 1]]) continue;
+      var a = xy(path[i]), b = xy(path[i + 1]), vert = N[path[i]].f !== N[path[i + 1]].f;
+      o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (hc ? "#FFE600" : "#1A56DB") + '" stroke-width="' + (vert ? 4 : 10) +
+             '" stroke-dasharray="' + (vert ? "7 6" : "") + '" stroke-linecap="round" opacity=".92" marker-end="url(#pa)"/>');
+    }
+    var named = { "Зал регистрации": 1, "Зона вылета": 1, "Дальние выходы": 1, "Переход D ↔ E": 1 };
+    Object.keys(mine).forEach(function (k) {
+      var n = N[k], p = xy(k);
+      if (n.kind === "gate") {
+        var w = n.short.length * 10 + 18;
+        o.push(rr(p[0] - w / 2, p[1] - 15, w, 30, 7, "#FFD200", "#B88A00", 1));
+        o.push('<text x="' + p[0] + '" y="' + (p[1] + 5) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#111">' + n.short + "</text>");
+        return;
+      }
+      var ic = D.ICONS[k];
+      if (ic) o.push(iconSVG(p[0], p[1], ic));
+      else o.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + D.NODE_COLORS[n.kind] + '" stroke="#fff" stroke-width="2"/>');
+      if ((n.kind !== "hall" && n.kind !== "link") || named[n.short])
+        o.push('<text x="' + p[0] + '" y="' + (p[1] + 27) + '" text-anchor="middle" font-size="13" fill="var(--map-text)">' + esc(n.short) + "</text>");
+    });
+    if (dest && N[dest].t === t) { var d = xy(dest); o.push('<circle cx="' + d[0] + '" cy="' + d[1] + '" r="25" fill="none" stroke="#079455" stroke-width="4"/>'); }
+    if (current && N[current].t === t) {
+      var c = xy(current);
+      o.push('<circle cx="' + c[0] + '" cy="' + c[1] + '" r="16" fill="#D92D20" opacity=".25"><animate attributeName="r" values="12;26;12" dur="1.6s" repeatCount="indefinite"/></circle>');
+      o.push('<circle cx="' + c[0] + '" cy="' + c[1] + '" r="9" fill="#D92D20" stroke="#fff" stroke-width="3"/>');
+      o.push('<text x="' + c[0] + '" y="' + (c[1] - 22) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#D92D20">Вы здесь</text>');
+    }
+    if (!D.TERMINALS[t].open)
+      o.push('<text x="1340" y="27" text-anchor="end" font-size="15" font-weight="800" fill="var(--danger)">ТЕРМИНАЛ НЕ РАБОТАЕТ – СХЕМА ДЛЯ ДЕМОНСТРАЦИИ</text>');
+    o.push("</svg>");
+    return o.join("");
+  }
+
+  /* ---------------- карточки терминалов ---------------- */
+  function termCards() {
+    var h = "";
+    ["B", "C", "D", "E", "F"].forEach(function (t) {
+      var tm = D.TERMINALS[t], fl = Object.keys(tm.floors).map(Number).sort(function (a, b) { return b - a; });
+      h += '<button type="button" class="card term-card' + (tm.open ? "" : " closed") + '" data-t="' + t + '">' +
+           '<span class="tile">' + t + "</span><div><h3>" + esc(tm.name) + '</h3><span class="muted">' + esc(tm.complex) + "</span></div>" +
+           '<span class="st">' + esc(tm.status) + "</span><ul>" +
+           fl.map(function (f) { return "<li>" + esc(tm.floors[f]) + "</li>"; }).join("") + "</ul>" +
+           '<span class="go">Открыть план в навигаторе →</span></button>';
+    });
+    $("termCards").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll(".term-card"), function (b) {
+      b.addEventListener("click", function () { openTerminal(b.getAttribute("data-t")); });
+    });
+    $("overviewBig").innerHTML = overviewSVG(null, null, null, true);
+    Array.prototype.forEach.call(document.querySelectorAll("#overviewBig .ov-term"), function (g) {
+      g.addEventListener("click", function () { openTerminal(g.getAttribute("data-t")); });
+    });
+  }
+  function openTerminal(t) {
+    state.view = t; render();
+    $("nav").scrollIntoView();
+    setTimeout(function () { $("termTabs").scrollIntoView({ block: "start" }); }, 50);
+  }
+
+  /* ---------------- состояние навигатора ---------------- */
+  var CAT_ORDER = ["wheelchair", "blind", "deaf", "elderly", "cognitive"];
+  var COMM = { voice: "голосом", vibration: "вибрацией", text: "текстом" };
+  var state = { cat: "wheelchair", start: "aex_S", dest: "B14", loc: "aex_S", passed: [], view: null };
+
+  function chips(el, items, current, onPick) {
+    el.innerHTML = "";
+    items.forEach(function (it) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = it[1];
+      b.setAttribute("aria-pressed", it[0] === current);
+      b.addEventListener("click", function () { onPick(it[0]); });
+      el.appendChild(b);
+    });
+  }
+  function destOptions() {
+    var s = $("destSel"), h = "";
+    ["B", "C", "D", "E", "F"].forEach(function (t) {
+      var tm = D.TERMINALS[t];
+      h += '<optgroup label="' + esc(tm.name + (tm.open ? "" : " – не работает")) + '">';
+      Object.keys(D.GATES).forEach(function (g) {
+        if (D.GATES[g].t === t) h += '<option value="' + g + '">Выход ' + g + " · " + (D.GATES[g].intl ? "международный рейс" : "внутренний рейс") + "</option>";
+      });
+      h += "</optgroup>";
+    });
+    h += '<optgroup label="Сервисы">';
+    Object.keys(D.PLACES).forEach(function (k) { h += '<option value="' + k + '">' + esc(D.PLACES[k].label) + "</option>"; });
+    s.innerHTML = h + "</optgroup>";
+    s.value = state.dest;
+    s.addEventListener("change", function () { state.dest = s.value; state.loc = state.start; state.passed = []; state.view = null; render(); });
+  }
+  function currentRoute() {
+    return D.GATES[state.dest] ? planRoute(state.loc, state.passed, state.dest, state.cat) : planToPlace(state.loc, state.dest, state.cat);
+  }
+
+  function render() {
+    chips($("catChips"), CAT_ORDER.map(function (k) { return [k, D.CATS[k].label]; }), state.cat, function (k) { state.cat = k; render(); });
+    chips($("startChips"), D.STARTS.map(function (s) { return [s, N[s].name.split(" (")[0]]; }), state.start, function (s) {
+      state.start = s; state.loc = s; state.passed = []; state.view = null; render();
+    });
+    var route = currentRoute(), steps = route ? instructions(route, state.cat) : [];
+    var view = state.view || N[state.loc].t, isGate = !!D.GATES[state.dest];
+    $("nowText").textContent = !route ? "Доступный маршрут не найден – нажмите SOS."
+      : steps.length ? steps[0].text : "✓ Вы на месте: " + N[route.dest].name + ".";
+    $("stMeters").textContent = route ? route.meters + " м" : "–";
+    $("stMin").textContent = route ? (route.minutes ? "~" + route.minutes + " мин" : "на месте") : "–";
+    $("stTerms").textContent = route ? route.terms.map(function (t) { return t === "S" ? "узел" : t; }).join(" → ") : "–";
+    $("stComm").textContent = COMM[D.CATS[state.cat].comm];
+    $("stepBtn").disabled = !steps.length;
+    $("gateBtn").disabled = !isGate;
+    $("routeTerms").textContent = route ? (route.train ? "через межтерминальный поезд" : "без пересадки на поезд") : "";
+    $("overview").innerHTML = overviewSVG(route, state.loc, route ? N[route.dest].t : null, false);
+
+    var tabs = $("termTabs");
+    tabs.innerHTML = "";
+    D.TERM_ORDER.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", t === view);
+      b.innerHTML = (route && route.terms.indexOf(t) >= 0 ? '<span class="on"></span>' : "") + (t === "S" ? "Транспортный узел" : "Терминал " + t);
+      b.addEventListener("click", function () { state.view = t; render(); });
+      tabs.appendChild(b);
+    });
+    var tm = D.TERMINALS[view];
+    $("termHead").innerHTML = (view !== "S" ? '<span class="tile">' + view + "</span>" : "") +
+      "<div><b>" + esc(tm.name) + " · " + esc(tm.complex) + '</b><small class="' + (tm.open ? "open" : "closed") + '">' + esc(tm.status) + "</small></div>";
+    $("termPlan").innerHTML = planSVG(view, route ? route.path : [], state.loc, route ? route.dest : null);
+
+    var list = $("steps"), curT = N[state.loc].t, h = "";
+    steps.forEach(function (s, i) {
+      if (N[s.node].t !== curT) { curT = N[s.node].t; h += '<li class="term">' + esc(D.TERMINALS[curT].name.toUpperCase()) + "</li>"; }
+      h += '<li class="' + s.kind + (i === 0 ? " next" : "") + '">' + esc(s.text) + "</li>";
+    });
+    list.innerHTML = h || '<li class="action">Маршрут пройден. Выберите другую точку «Откуда» или «Куда».</li>';
+    $("staffWho").textContent = D.CATS[state.cat].label + " – подсказки на экране сотрудника после сканирования карты:";
+    $("staffTips").innerHTML = D.CATS[state.cat].tips.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("");
+  }
+
+  function legend() {
+    var h = '<span><i style="border-color:#1A56DB"></i>ваш маршрут</span>';
+    Object.keys(D.EDGE_STYLE).forEach(function (k) {
+      var s = D.EDGE_STYLE[k];
+      h += '<span><i style="border-color:' + s.color + (s.dash ? ";border-top-style:dashed" : "") + '"></i>' + s.name + "</span>";
+    });
+    $("legend").innerHTML = h;
+  }
+  function speak(text) {
+    if (!("speechSynthesis" in window)) return false;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ru-RU"; u.rate = 0.95;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    return true;
+  }
+  var toastTimer;
+  function notify(text) {
+    var comm = D.CATS[state.cat].comm, t = $("toast"), hint;
+    t.hidden = false; t.className = "toast";
+    if (comm === "voice") hint = speak(text) ? "🔊 Сообщение прозвучало голосом" : "🔊 В приложении сообщение прозвучит голосом";
+    else if (comm === "vibration") {
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 900]);
+      hint = "📳 Вибросигнал «смена выхода»: три коротких и длинный + вспышка экрана";
+      void t.offsetWidth; t.className = "toast shake";
+      document.body.classList.remove("flash"); void document.body.offsetWidth; document.body.classList.add("flash");
+    } else hint = "💬 Текстовое уведомление крупным шрифтом";
+    t.innerHTML = esc(text) + "<small>" + hint + "</small>";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; document.body.classList.remove("flash"); }, 7000);
+  }
+
+  $("stepBtn").addEventListener("click", function () {
+    var r = currentRoute();
+    if (!r || r.path.length < 2) return;
+    var nxt = r.path[1], nd = N[nxt];
+    if (nd.stage && D.GATES[state.dest] && nd.t === N[state.dest].t && state.passed.indexOf(nd.stage) < 0) state.passed.push(nd.stage);
+    state.loc = nxt; state.view = null;
+    render();
+    if (D.CATS[state.cat].comm === "voice") speak($("nowText").textContent);
+  });
+  $("resetBtn").addEventListener("click", function () { state.loc = state.start; state.passed = []; state.view = null; render(); });
+  $("gateBtn").addEventListener("click", function () {
+    var T = N[state.dest].t, same = Object.keys(D.GATES).filter(function (g) { return D.GATES[g].t === T; });
+    var old = state.dest, nw = same[(same.indexOf(old) + 1) % same.length];
+    state.dest = nw; $("destSel").value = nw; render();
+    notify("Внимание! Выход на посадку изменен: " + old + " → " + nw + ". Маршрут перестроен автоматически.");
+  });
+  $("speakBtn").addEventListener("click", function () {
+    var items = Array.prototype.map.call(document.querySelectorAll("#steps li:not(.term)"), function (li) { return li.textContent; });
+    if (!speak(items.slice(0, 4).join(" "))) notify("Ваш браузер не поддерживает озвучивание. В приложении маршрут звучит голосом.");
+  });
+
+  legend(); termCards(); destOptions(); render();
+  window.SVO_RENDER = render;
+  window.SVO_DEBUG = { planRoute: planRoute, planToPlace: planToPlace, instructions: instructions };
+})();
+
+</script>
+<script>
+/* Личный кабинет: регистрация, вход, цифровой паспорт. Данные хранятся в PostgreSQL, обращения идут в REST API (/api/auth/...).
+   Токен входа лежит в localStorage под именем ovz_token – приложение (/app/) читает тот же ключ, поэтому вход общий. */
+(function () {
+  "use strict";
+  var KEY = "ovz_token", CLIENT = "ovz_client", $ = function (id) { return document.getElementById(id); };
+  var HIDE_ROWS = { source: 1, emias: 1 };   // на сайте эти две строки не показываем
+  var opts = null, chosen = { dtype: "", comm: "" }, busy = false;
+
+  function token(v) {
+    try { if (v === undefined) return localStorage.getItem(KEY); if (v === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); }
+    catch (e) { return null; }
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function clientId() {   // у каждого браузера свое состояние на сервере; приложение читает тот же ключ
+    try { var id = localStorage.getItem(CLIENT); if (!id) { id = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(CLIENT, id); } return id; }
+    catch (e) { return "site"; }
+  }
+  var BASE = location.protocol === "file:" ? "http://127.0.0.1:8000" : "";   // сайт открыт как файл – ищем сервер рядом
+  function api(method, path, body) {
+    var h = { "X-Client-Id": clientId() }, t = token();
+    if (t) h.Authorization = "Bearer " + t;
+    if (body !== undefined) h["Content-Type"] = "application/json";
+    return fetch(BASE + "/api" + path, { method: method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.ok) return d;
+        var m = d && d.detail;
+        return { error: Array.isArray(m) ? "Проверьте форму: некорректные данные." : (m || "Ошибка сервера " + r.status), status: r.status };
+      });
+    }, function () { return { error: "Нет связи с сервером. Запустите бэкенд проекта (docker compose up).", status: 0 }; });
+  }
+
+  /* ---------- вкладки «Регистрация / Вход» ---------- */
+  function tab(name) {
+    var reg = name !== "login";
+    $("regForm").hidden = !reg; $("loginForm").hidden = reg;
+    $("tabReg").setAttribute("aria-selected", reg); $("tabLogin").setAttribute("aria-selected", !reg);
+  }
+  $("tabReg").addEventListener("click", function () { tab("reg"); });
+  $("tabLogin").addEventListener("click", function () { tab("login"); });
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest("[data-go]");
+    if (g) { tab(g.getAttribute("data-go")); (g.getAttribute("data-go") === "login" ? $("lgPhone") : $("rgName")).focus(); }
+    var h = e.target.closest("#hdrLogin");
+    if (h) tab("login");
+  });
+
+  /* ---------- справочники формы ---------- */
+  function chips(box, items, key) {
+    box.innerHTML = items.map(function (it) {
+      return '<button type="button" aria-pressed="' + (chosen[key] === it.id) + '" data-chip="' + key + '" data-id="' + esc(it.id) + '">' + esc(it.label) + "</button>";
+    }).join("");
+  }
+  function draw() {
+    if (!opts) return;
+    chips($("chDtype"), opts.categories, "dtype");
+    chips($("chComm"), opts.channels, "comm");
+  }
+  function loadOptions() {
+    return api("GET", "/registration/options").then(function (o) {
+      if (o.error) { $("rgError").textContent = o.error; return; }
+      opts = o;
+      $("rgRegion").innerHTML = '<option value="">– выберите –</option>' + o.regions.map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("");
+      $("chHelp").innerHTML = o.help.map(function (h) { return '<label><input type="checkbox" data-help="' + esc(h.id) + '"> ' + esc(h.label) + "</label>"; }).join("");
+      draw();
+    });
+  }
+  $("regForm").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-chip]");
+    if (!b) return;
+    var key = b.getAttribute("data-chip"), id = b.getAttribute("data-id");
+    chosen[key] = id;
+    if (key === "dtype" && !chosen.comm) {       // удобство: способ уведомлений по умолчанию зависит от особенностей
+      opts.categories.forEach(function (c) { if (c.id === id) chosen.comm = c.comm; });
+    }
+    draw();
+  });
+
+  /* ---------- регистрация ---------- */
+  function payload() {
+    var help = Array.prototype.map.call($("chHelp").querySelectorAll("input:checked"), function (c) { return c.getAttribute("data-help"); });
+    return { full_name: $("rgName").value, birth_date: $("rgBirth").value, gender: $("rgGender").value, region: $("rgRegion").value,
+             phone: $("rgPhone").value, email: $("rgEmail").value, dtype: chosen.dtype, disability_group: $("rgGroup").value || null,
+             group_valid_until: $("rgUntil").value, comm: chosen.comm, help: help, equipment: $("rgEquip").value,
+             companion: $("rgComp").checked, password: $("rgPass").value, password_repeat: $("rgPass2").value,
+             consent_pd: $("rgConsent").checked, consent_emias: $("rgEmias").checked };
+  }
+  function submitting(btn, on, label) { busy = on; btn.disabled = on; btn.textContent = on ? "Подождите…" : label; }
+  $("regForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (busy) return;
+    $("rgError").textContent = "";
+    submitting($("rgSubmit"), true);
+    api("POST", "/auth/register", payload()).then(function (r) {
+      submitting($("rgSubmit"), false, "Зарегистрироваться");
+      if (r.error) { $("rgError").textContent = r.error; return; }
+      token(r.token); $("rgPass").value = $("rgPass2").value = "";
+      show(r.profile, true);
+    });
+  });
+
+  /* ---------- вход ---------- */
+  $("loginForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (busy) return;
+    $("lgError").textContent = "";
+    submitting($("lgSubmit"), true);
+    api("POST", "/auth/login", { phone: $("lgPhone").value, password: $("lgPass").value }).then(function (r) {
+      submitting($("lgSubmit"), false, "Войти");
+      if (r.error) { $("lgError").textContent = r.error; return; }
+      token(r.token); $("lgPass").value = "";
+      show(r.profile, true);
+    });
+  });
+
+  /* ---------- кабинет ---------- */
+  function show(profile, jump) {
+    var user = $("hdrUser"), login = $("hdrLogin");
+    $("accOut").hidden = !!profile; $("accIn").hidden = !profile;
+    user.classList.toggle("on", !!profile); login.hidden = !!profile;
+    if (!profile) return;
+    user.textContent = "👤 " + profile.first_name;
+    $("accHello").textContent = "Здравствуйте, " + profile.first_name + "!";
+    $("cabRows").innerHTML = profile.rows.filter(function (r) { return !HIDE_ROWS[r[0]]; })
+      .map(function (r) { return "<dt>" + esc(r[1]) + "</dt><dd>" + esc(r[2]) + "</dd>"; }).join("");
+    $("cabCode").textContent = profile.code;
+    var img = new Image();
+    img.alt = "QR-код цифровой карты " + profile.code;
+    img.onerror = function () { $("cabQr").innerHTML = '<div class="qr-ph" role="img" aria-label="QR-код недоступен">QR</div>'; };
+    img.src = BASE + "/api/passengers/" + encodeURIComponent(profile.code) + "/qr.svg?" + Date.now();
+    $("cabQr").innerHTML = ""; $("cabQr").appendChild(img);
+    if (jump) { $("account").scrollIntoView(); $("accHello").focus({ preventScroll: true }); }
+  }
+  $("cabLogout").addEventListener("click", function () {
+    api("POST", "/auth/logout").then(function () { token(null); show(null); tab("login"); $("account").scrollIntoView(); });
+  });
+  $("hdrUser").addEventListener("click", function () { $("accHello").focus({ preventScroll: true }); });
+
+  /* ---------- запуск: если вход уже выполнен (на сайте или в приложении) – показываем кабинет ---------- */
+  if (BASE) $("openApp").href = BASE + "/";
+  loadOptions();
+  if (token()) {
+    api("GET", "/auth/me").then(function (r) {
+      if (r.error) { if (r.status === 401) token(null); return; }   // нет связи с сервером – токен не трогаем
+      show(r.profile, false);
+    });
+  }
+})();
+</script>
+</body>
+</html>

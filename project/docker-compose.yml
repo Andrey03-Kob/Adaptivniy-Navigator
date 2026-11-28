@@ -1,0 +1,80 @@
+# Запуск всего проекта:   docker compose up --build
+# Приложение:  http://localhost:8080        Сайт:  http://localhost:8080/site/
+# База данных PostgreSQL поднимается вместе с ними (таблицы и 1000 тестовых пассажиров создаются сами);
+# pgAdmin для просмотра базы: http://localhost:5050  (admin@example.com / admin)
+# Файла .env нет — все настройки записаны ниже, в разделе environment.
+
+services:
+  db:
+    image: postgres:16
+    container_name: ovz-db
+    environment:
+      POSTGRES_DB: ovz_airport
+      POSTGRES_USER: ovz
+      POSTGRES_PASSWORD: ovz_demo
+      TZ: Europe/Moscow
+      PGTZ: Europe/Moscow
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/sql:/docker-entrypoint-initdb.d:ro     # при первом запуске выполняются 01…06
+      - ovz-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ovz -d ovz_airport"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: ovz-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - ./db/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: ovz-backend
+    environment:
+      OVZ_APP_TITLE: "Доступный аэропорт — API"
+      OVZ_TIMEZONE: "Europe/Moscow"
+      OVZ_DATA_DIR: "/data"
+      OVZ_DATABASE_URL: "postgresql://ovz:ovz_demo@db:5432/ovz_airport"   # личные кабинеты хранятся в PostgreSQL
+      OVZ_SERVE_FRONTEND: "0"          # фронтенд отдаёт nginx
+      OVZ_CORS_ORIGINS: "http://localhost:8080"
+      OVZ_STAFF_SPEED: "1.4"           # м/с, скорость сотрудника, идущего на вызов SOS
+      OVZ_BOARDING_BEFORE_DEP: "40"    # за сколько минут до вылета начинается посадка
+      OVZ_TRAIN_RIDE_SEC: "240"        # межтерминальный поезд: в пути, с
+      OVZ_TRAIN_WAIT_SEC: "180"        # межтерминальный поезд: ожидание, с
+    volumes:
+      - ovz-data:/data                 # профили пассажиров сохраняются между перезапусками
+    ports:
+      - "8000:8000"                    # API и документация: http://localhost:8000/docs
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: ovz-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  ovz-data:
+  ovz-pgdata:

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доступный аэропорт</title>
+<link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-brand"><span class="brand-tile">✈</span><span><b>Доступный<br>аэропорт</b><small>Шереметьево · демо</small></span></div>
+    <nav class="side-nav" aria-label="Разделы приложения">
+      <button data-screen="account"><span class="ni">👤</span><span id="navAccountText">Вход и регистрация</span></button>
+      <button data-screen="home"><span class="ni">✈</span>Мой рейс</button>
+      <button data-screen="nav"><span class="ni">⌖</span>Навигатор</button>
+      <button data-screen="profile"><span class="ni">☺</span>Цифровой паспорт</button>
+      <button data-screen="notes"><span class="ni">◉</span>Уведомления<span class="badge" id="noteBadge" hidden></span></button>
+      <button data-screen="staff"><span class="ni">✚</span>Сотрудник</button>
+      <button data-screen="control"><span class="ni">▦</span>Диспетчер</button>
+    </nav>
+    <p class="side-note">Демо-версия проекта. Положение по BLE-маякам имитируется кнопкой «Дальше».</p>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="who"><b id="whoName"></b><span id="whoSub"></span></div>
+      <div class="top-actions">
+        <span id="topAuth" class="top-auth"></span>
+        <button class="btn btn-ghost btn-sm" id="fontBtn" aria-pressed="false">A+ Крупный шрифт</button>
+        <button class="btn btn-ghost btn-sm" id="contrastBtn" aria-pressed="false">◐ Контраст</button>
+      </div>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+</div>
+<div class="modal-bg" id="modal" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modalText">
+    <div class="modal-bar" id="modalBar"></div>
+    <p class="modal-text" id="modalText"></p>
+    <p class="modal-hint" id="modalHint"></p>
+    <button class="btn" id="modalOk">Понятно</button>
+  </div>
+</div>
+<script src="js/api.js?v=3"></script>
+<script src="js/renderers.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+</body>
+</html>

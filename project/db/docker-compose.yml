@@ -1,0 +1,50 @@
+# База данных проекта «Адаптивный навигатор + Цифровой паспорт пассажира с ОВЗ»
+# Запуск:  docker compose up -d
+# Файла .env нет: все настройки записаны ниже, в разделе environment.
+#
+# PostgreSQL:  localhost:5432, база ovz_airport, пользователь ovz, пароль ovz_demo
+# pgAdmin:     http://localhost:5050  (вход: admin@example.com / admin)
+#
+# При первом запуске автоматически выполняются файлы из папки sql:
+# создаются таблицы, справочники и 1000 тестовых пассажиров.
+
+services:
+  db:
+    image: postgres:16
+    container_name: ovz-db
+    environment:
+      POSTGRES_DB: ovz_airport
+      POSTGRES_USER: ovz
+      POSTGRES_PASSWORD: ovz_demo
+      TZ: Europe/Moscow
+      PGTZ: Europe/Moscow
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./sql:/docker-entrypoint-initdb.d:ro
+      - ovz-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ovz -d ovz_airport"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    container_name: ovz-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  ovz-pgdata:
